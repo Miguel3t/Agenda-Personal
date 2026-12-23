@@ -14,6 +14,9 @@ TIEMPO_MAXIMO = 20  # segundos
 
 
 def main() -> int:
+    # Claude Code usa UTF-8; en Windows Python usaría la codificación del sistema.
+    for flujo in (sys.stdout, sys.stderr):
+        flujo.reconfigure(encoding="utf-8")
     proyecto = Path(os.environ.get("CLAUDE_PROJECT_DIR") or ".")
     try:
         r = subprocess.run(

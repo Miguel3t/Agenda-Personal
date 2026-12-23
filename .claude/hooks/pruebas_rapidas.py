@@ -16,6 +16,9 @@ TIEMPO_MAXIMO = 120  # segundos
 
 
 def main() -> int:
+    # Claude Code usa UTF-8; en Windows Python usaría la codificación del sistema.
+    for flujo in (sys.stdin, sys.stdout, sys.stderr):
+        flujo.reconfigure(encoding="utf-8")
     try:
         datos = json.load(sys.stdin)
     except (json.JSONDecodeError, UnicodeDecodeError):
