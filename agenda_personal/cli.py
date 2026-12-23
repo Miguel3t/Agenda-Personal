@@ -9,6 +9,7 @@ from pathlib import Path
 from . import storage
 from .calendario import exportar_ics
 from .gastos import formato_soles, registrar_gasto, resumen_por_categoria
+from .ingresos import CATEGORIAS_INGRESO, registrar_ingreso
 from .notificaciones import notificar
 from .tareas import TareaNoEncontrada, completar_tarea, crear_tarea, vencida
 from .validacion import limpiar_texto
@@ -42,6 +43,7 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="agenda-personal")
     p.add_argument("--datos", default=str(storage.RUTA_DEFECTO))
     p.add_argument("--gastos", default=str(storage.RUTA_GASTOS))
+    p.add_argument("--ingresos", help="por defecto, ingresos.json junto al archivo de gastos")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     nueva = sub.add_parser("nueva", help="crea una tarea")
@@ -59,6 +61,12 @@ def main(argv=None) -> int:
     gasto.add_argument("monto", help="monto en soles, por ejemplo 12.50")
     gasto.add_argument("nota")
     gasto.add_argument("--fecha", help="AAAA-MM-DD (por defecto, hoy)")
+
+    ingreso = sub.add_parser("ingreso", help="registra un ingreso")
+    ingreso.add_argument("monto", help="monto en soles, por ejemplo 1500.00")
+    ingreso.add_argument("nota")
+    ingreso.add_argument("--categoria", default="otros", choices=CATEGORIAS_INGRESO)
+    ingreso.add_argument("--fecha", help="AAAA-MM-DD (por defecto, hoy)")
 
     sub.add_parser("resumen", help="resumen del mes: tareas y gastos")
 
@@ -108,6 +116,14 @@ def _ejecutar(args) -> int:
         gastos.append(g)
         storage.guardar_gastos(gastos, args.gastos)
         print(f"Gasto #{g.id}: {formato_soles(g.monto_centimos)} ({g.categoria})")
+    elif args.cmd == "ingreso":
+        # Igual que la web: por defecto, ingresos.json va junto al archivo de gastos.
+        ruta = args.ingresos or str(Path(args.gastos).with_name("ingresos.json"))
+        ingresos = storage.cargar_ingresos(ruta)
+        i = registrar_ingreso(storage.siguiente_id(ingresos), args.monto, args.categoria, args.nota, args.fecha)
+        ingresos.append(i)
+        storage.guardar_ingresos(ingresos, ruta)
+        print(f"Ingreso #{i.id}: {formato_soles(i.monto_centimos)} ({i.categoria})")
     elif args.cmd == "resumen":
         hoy = date.today()
         pendientes = [t for t in tareas if t.estado != "hecha"]
