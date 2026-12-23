@@ -5,94 +5,195 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agenda Personal</title>
 <style>
-  :root { color-scheme: light dark; --borde: #8884; --suave: #8881; --acento: #2563eb; --peligro: #dc2626; --ok: #16a34a; }
+  :root {
+    color-scheme: light dark;
+    --fondo: #f5f6f8; --superficie: #ffffff; --superficie-2: #f0f2f5; --texto: #1c2430; --texto-suave: #5d6878;
+    --borde: #e1e5eb; --acento: #2563eb; --acento-suave: #2563eb1a;
+    --peligro: #c62828; --peligro-suave: #c628281a; --ok: #15803d; --ok-suave: #15803d1a; --aviso: #b45309; --aviso-suave: #b453091f;
+    --sombra: 0 1px 2px #1c24300d, 0 2px 8px #1c24300a; --radio: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fondo: #12161c; --superficie: #1b2129; --superficie-2: #232a34; --texto: #e6e9ee; --texto-suave: #9aa4b2;
+      --borde: #2e3743; --acento: #6b9bff; --acento-suave: #6b9bff24;
+      --peligro: #f87171; --peligro-suave: #f8717124; --ok: #4ade80; --ok-suave: #4ade8024; --aviso: #fbbf24; --aviso-suave: #fbbf2424;
+      --sombra: 0 1px 2px #0006;
+    }
+  }
   * { box-sizing: border-box; }
-  body { font-family: system-ui, sans-serif; margin: 0 auto; padding: 1.5rem; max-width: 1200px; line-height: 1.4; }
-  h1 { margin: 0 0 1rem; }
-  .nivel { border: 1px solid var(--borde); border-radius: 10px; padding: 1rem 1.25rem 1.25rem; margin-bottom: 1.25rem; }
-  .nivel > h2 { margin: 0 0 .75rem; font-size: 1.3rem; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: var(--fondo); color: var(--texto); line-height: 1.45; }
+  .contenedor { max-width: 1200px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+  h1, h2, h3, h4 { line-height: 1.2; }
+  .detalle { font-size: .82rem; color: var(--texto-suave); }
+  .vacio { color: var(--texto-suave); font-style: italic; }
+  .error { color: var(--peligro); min-height: 1.2em; font-size: .88rem; }
+  .error:empty { min-height: 0; }
+
+  /* Cabecera y pestañas */
+  .cabecera { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; }
+  .cabecera h1 { margin: 0; font-size: 1.6rem; letter-spacing: -.01em; }
+  .cabecera p { margin: .2rem 0 0; }
+  .pestanas { display: flex; gap: .25rem; padding: .3rem; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: var(--sombra); margin-bottom: 1.25rem; overflow-x: auto; }
+  .pestanas button { display: inline-flex; align-items: center; gap: .45rem; white-space: nowrap; background: transparent; color: var(--texto-suave); border: 0; border-radius: 8px; padding: .55rem .9rem; font-weight: 500; }
+  .pestanas button:hover { background: var(--superficie-2); color: var(--texto); }
+  .pestanas button[aria-selected="true"] { background: var(--acento-suave); color: var(--acento); font-weight: 600; }
+  .pestanas svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .insignia { display: inline-block; min-width: 1.35rem; padding: .05rem .4rem; border-radius: 999px; font-size: .72rem; font-weight: 600; text-align: center; background: var(--superficie-2); color: var(--texto-suave); }
+  .insignia.alerta { background: var(--peligro); color: #fff; }
+  .insignia[hidden] { display: none; }
+  [role="tabpanel"][hidden] { display: none; }
+
+  /* Paneles y tarjetas */
+  .encabezado-panel { display: flex; justify-content: space-between; align-items: center; gap: .75rem 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .encabezado-panel h2 { margin: 0; font-size: 1.35rem; }
   .rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; align-items: start; }
-  .tarjeta { background: var(--suave); border-radius: 8px; padding: 1rem; }
+  .tarjeta { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: var(--sombra); padding: 1.1rem 1.2rem 1.2rem; }
   .tarjeta.ancha { grid-column: 1 / -1; }
-  h3 { margin: 0 0 .6rem; font-size: 1.05rem; }
-  h4 { margin: .8rem 0 .3rem; font-size: .9rem; opacity: .8; }
-  form, .campos { display: grid; gap: .5rem; }
-  label { display: grid; gap: .2rem; font-size: .9rem; }
-  label[hidden] { display: none; }
-  input, textarea, select, button { font: inherit; padding: .4rem .5rem; }
-  button { cursor: pointer; border: 1px solid var(--acento); background: var(--acento); color: #fff; border-radius: 4px; }
-  button.secundario { background: transparent; color: var(--acento); padding: .2rem .5rem; font-size: .85rem; }
-  button.neutro { background: transparent; color: inherit; border-color: var(--borde); padding: .2rem .5rem; font-size: .85rem; }
-  button.peligro { background: transparent; color: var(--peligro); border-color: var(--peligro); padding: .2rem .5rem; font-size: .85rem; }
-  ul { list-style: none; padding: 0; margin: 0; }
-  li.tarea { padding: .5rem 0; border-bottom: 1px solid var(--borde); }
-  li.tarea:last-child { border-bottom: 0; }
-  .fila { display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; }
-  .acciones { display: flex; gap: .3rem; flex-wrap: wrap; justify-content: flex-end; }
-  ul.subtareas { margin: .4rem 0 0 1.2rem; padding-left: .6rem; border-left: 2px solid var(--borde); }
-  ul.subtareas li.tarea { padding: .35rem 0; font-size: .95rem; }
-  .hecha { text-decoration: line-through; opacity: .6; }
-  .vencida { color: var(--peligro); font-weight: 600; font-size: .75rem; margin-left: .4rem; }
-  .detalle { font-size: .8rem; opacity: .75; }
-  .error { color: var(--peligro); min-height: 1.2em; font-size: .9rem; }
-  .edicion { display: grid; gap: .4rem; margin-top: .3rem; }
-  .edicion .acciones { justify-content: flex-start; }
-  table { width: 100%; border-collapse: collapse; }
-  td, th { padding: .3rem .25rem; text-align: left; vertical-align: top; }
-  .resumen td:last-child { text-align: right; }
-  tfoot td { font-weight: 600; border-top: 1px solid var(--borde); }
-  table.movimientos th { font-size: .8rem; opacity: .75; border-bottom: 1px solid var(--borde); }
-  table.movimientos td { border-bottom: 1px solid var(--borde); }
-  table.movimientos .monto { text-align: right; white-space: nowrap; }
+  .tarjeta > h3, .barra h3 { margin: 0 0 .8rem; font-size: 1rem; }
+  h4 { margin: 1rem 0 .4rem; font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--texto-suave); }
+  .tarjeta > h4:first-of-type { margin-top: 0; }
+  .barra { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .5rem; flex-wrap: wrap; }
+  .barra h3 { margin: 0; }
+
+  /* Cifras */
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+  .kpi { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: var(--sombra); padding: .9rem 1.1rem; border-left: 4px solid var(--borde); }
+  .kpi span { display: block; font-size: .8rem; color: var(--texto-suave); }
+  .kpi strong { display: block; font-size: 1.6rem; font-variant-numeric: tabular-nums; margin-top: .15rem; }
+  .kpi.ingreso { border-left-color: var(--ok); }
+  .kpi.gasto { border-left-color: var(--peligro); }
+  .kpi.saldo { border-left-color: var(--acento); }
+  .kpi.alerta { border-left-color: var(--peligro); background: var(--peligro-suave); }
+  .kpi.alerta strong { color: var(--peligro); }
   .ingreso { color: var(--ok); }
   .gasto { color: var(--peligro); }
-  .cifras { display: flex; gap: 1.5rem; margin-bottom: .6rem; flex-wrap: wrap; }
-  .cifra strong { display: block; font-size: 1.5rem; }
-  .cifra.alerta strong { color: var(--peligro); }
-  .barra { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .5rem; }
-  .barra label { display: flex; align-items: center; gap: .4rem; }
-  .vacio { opacity: .6; font-style: italic; }
+
+  /* Barras por categoría */
+  ul.barras li { display: grid; grid-template-columns: 1fr auto; gap: .15rem .75rem; padding: .35rem 0; }
+  ul.barras .monto { font-variant-numeric: tabular-nums; font-weight: 600; }
+  ul.barras .pista { grid-column: 1 / -1; height: 6px; border-radius: 999px; background: var(--superficie-2); overflow: hidden; }
+  ul.barras .relleno { height: 100%; border-radius: 999px; background: var(--peligro); }
+  ul.barras.ingresos .relleno { background: var(--ok); }
+
+  /* Formularios y botones */
+  form, .campos { display: grid; gap: .65rem; }
+  label { display: grid; gap: .25rem; font-size: .85rem; font-weight: 500; color: var(--texto-suave); }
+  label[hidden] { display: none; }
+  input, textarea, select, button { font: inherit; }
+  input, textarea, select { padding: .5rem .6rem; border: 1px solid var(--borde); border-radius: 8px; background: var(--superficie); color: var(--texto); }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--acento); outline-offset: -1px; border-color: var(--acento); }
+  input[type="checkbox"] { width: auto; }
+  button { cursor: pointer; border: 1px solid var(--acento); background: var(--acento); color: #fff; border-radius: 8px; padding: .5rem .9rem; font-weight: 500; }
+  button:hover { filter: brightness(1.08); }
+  button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+  button.secundario { background: var(--acento-suave); color: var(--acento); border-color: transparent; padding: .25rem .6rem; font-size: .82rem; }
+  button.neutro { background: transparent; color: var(--texto); border-color: var(--borde); padding: .25rem .6rem; font-size: .82rem; }
+  button.neutro:hover { background: var(--superficie-2); filter: none; }
+  button.peligro { background: transparent; color: var(--peligro); border-color: var(--peligro); padding: .25rem .6rem; font-size: .82rem; }
+  button.peligro:hover { background: var(--peligro-suave); filter: none; }
+  form > button[type="submit"] { justify-self: start; }
   .campos input, .campos select, .campos textarea { width: 100%; min-width: 0; }
-  .cancelado-etiqueta { color: var(--peligro); font-weight: 600; font-size: .75rem; margin-left: .4rem; }
+  .campos.en-linea { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); column-gap: .75rem; align-items: end; margin: .4rem 0 .6rem; }
+  .en-fila { display: flex; align-items: center; gap: .4rem; }
+  .segmentado { display: inline-flex; border: 1px solid var(--borde); border-radius: 8px; overflow: hidden; background: var(--superficie); }
+  .segmentado button { background: transparent; color: var(--texto-suave); border: 0; border-radius: 0; padding: .4rem .8rem; font-size: .85rem; }
+  .segmentado button + button { border-left: 1px solid var(--borde); }
+  .segmentado button[aria-pressed="true"] { background: var(--acento-suave); color: var(--acento); font-weight: 600; }
+  .herramientas { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+
+  /* Movimientos */
+  .totales { display: flex; gap: .5rem 1.5rem; flex-wrap: wrap; margin-bottom: .75rem; font-size: .9rem; }
+  .totales strong { font-variant-numeric: tabular-nums; }
+  .tabla-contenedor { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { padding: .55rem .6rem; text-align: left; vertical-align: top; }
+  table.movimientos th { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--texto-suave); border-bottom: 1px solid var(--borde); font-weight: 600; }
+  table.movimientos tbody tr { border-bottom: 1px solid var(--borde); }
+  table.movimientos tbody tr:last-child { border-bottom: 0; }
+  table.movimientos tbody tr:hover { background: var(--superficie-2); }
+  table.movimientos .monto { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .pastilla { display: inline-block; padding: .1rem .55rem; border-radius: 999px; font-size: .75rem; font-weight: 600; white-space: nowrap; }
+  .pastilla.gasto { background: var(--peligro-suave); }
+  .pastilla.ingreso { background: var(--ok-suave); }
+
+  /* Tareas y eventos */
+  ul { list-style: none; padding: 0; margin: 0; }
+  li.tarea { padding: .7rem 0; border-bottom: 1px solid var(--borde); }
+  li.tarea:last-child { border-bottom: 0; }
+  .fila { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; }
+  .titulo-item { font-weight: 600; }
+  .id-item { color: var(--texto-suave); font-weight: 400; margin-right: .3rem; }
+  .etiquetas { display: flex; flex-wrap: wrap; gap: .3rem; margin: .3rem 0 .15rem; }
+  .etiqueta { display: inline-block; padding: .05rem .5rem; border-radius: 999px; font-size: .72rem; font-weight: 600; background: var(--superficie-2); color: var(--texto-suave); }
+  .etiqueta.critica, .etiqueta.vencida { background: var(--peligro); color: #fff; }
+  .etiqueta.alta { background: var(--peligro-suave); color: var(--peligro); }
+  .etiqueta.media { background: var(--aviso-suave); color: var(--aviso); }
+  .etiqueta.baja { background: var(--ok-suave); color: var(--ok); }
+  .etiqueta.cancelado { background: var(--peligro-suave); color: var(--peligro); }
+  .acciones { display: flex; gap: .3rem; flex-wrap: wrap; justify-content: flex-end; }
+  ul.subtareas { margin: .5rem 0 0 .4rem; padding-left: .9rem; border-left: 2px solid var(--borde); }
+  ul.subtareas li.tarea { padding: .45rem 0; font-size: .95rem; }
+  .hecha { text-decoration: line-through; opacity: .55; }
+  .edicion { display: grid; gap: .5rem; margin-top: .6rem; padding: .8rem; background: var(--superficie-2); border-radius: 8px; }
+  .edicion .acciones { justify-content: flex-start; }
+  ul.proximos li { display: flex; align-items: baseline; gap: .6rem; padding: .35rem 0; font-size: .9rem; }
+  .fecha-chip { flex: none; font-size: .75rem; font-weight: 600; font-variant-numeric: tabular-nums; padding: .1rem .45rem; border-radius: 6px; background: var(--acento-suave); color: var(--acento); }
   .invitados { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .3rem; }
-  .invitado { display: inline-flex; align-items: center; gap: .2rem; border: 1px solid var(--borde); border-radius: 999px; padding: .05rem .2rem .05rem .55rem; font-size: .8rem; }
+  .invitado { display: inline-flex; align-items: center; gap: .2rem; border: 1px solid var(--borde); border-radius: 999px; padding: .05rem .2rem .05rem .55rem; font-size: .8rem; color: var(--texto); }
   .invitado button { border: 0; background: transparent; color: inherit; padding: 0 .3rem; font-size: .9rem; line-height: 1; }
   .agregar { display: flex; gap: .3rem; }
   .agregar input { flex: 1; }
-  .pestanas { display: flex; flex-wrap: wrap; gap: .25rem; border-bottom: 1px solid var(--borde); margin-bottom: 1.25rem; }
-  .pestanas button { background: transparent; color: inherit; border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; padding: .5rem 1rem; margin-bottom: -1px; }
-  .pestanas button:hover { background: var(--suave); }
-  .pestanas button[aria-selected="true"] { border-color: var(--borde); background: Canvas; color: var(--acento); font-weight: 600; }
-  [role="tabpanel"][hidden] { display: none; }
-  pre.semanal { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0; background: var(--suave); border-radius: 8px; padding: 1rem; }
-  .campos.en-linea { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); column-gap: .75rem; align-items: end; margin: .3rem 0 .5rem; }
+
+  /* Resumen semanal */
+  .semanal { max-width: 760px; }
+  .semanal h3 { margin: 0 0 1rem; font-size: 1.15rem; }
+  .semanal .bloque { padding: .8rem 0; border-top: 1px solid var(--borde); }
+  .semanal .bloque h4 { margin: 0 0 .4rem; }
+  .semanal li { padding: .2rem 0 .2rem 1rem; position: relative; }
+  .semanal li::before { content: ""; position: absolute; left: 0; top: .75em; width: 6px; height: 6px; border-radius: 50%; background: var(--acento); }
+  .semanal p { margin: .3rem 0; }
+  .aviso-caja { margin-top: .8rem; padding: .8rem 1rem; border-radius: 8px; background: var(--aviso-suave); border-left: 4px solid var(--aviso); }
+  .aviso-caja strong { color: var(--aviso); margin-right: .3rem; }
+  .estado-vacio { text-align: center; padding: 2.5rem 1rem; }
+  .estado-vacio p { margin: .3rem 0; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: .88em; padding: .05rem .35rem; border-radius: 4px; background: var(--superficie-2); }
 </style>
 </head>
 <body>
-<h1>Agenda Personal</h1>
+<div class="contenedor">
+<header class="cabecera">
+  <div>
+    <h1>Agenda Personal</h1>
+    <p class="detalle" id="hoy"></p>
+  </div>
+</header>
 
 <nav class="pestanas" role="tablist" aria-label="Secciones">
-  <button type="button" role="tab" id="pestana-finanzas" aria-controls="finanzas">Finanzas</button>
-  <button type="button" role="tab" id="pestana-movimientos" aria-controls="movimientos">Movimientos</button>
-  <button type="button" role="tab" id="pestana-calendarizacion" aria-controls="calendarizacion">Calendarización</button>
-  <button type="button" role="tab" id="pestana-resumen-semanal" aria-controls="resumen-semanal">Resumen semanal</button>
-  <button type="button" role="tab" id="pestana-agentes" aria-controls="agentes">Agentes</button>
+  <button type="button" role="tab" id="pestana-finanzas" aria-controls="finanzas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v12H3z M3 7l3-3h12l3 3 M16 13h2"/></svg>Finanzas</button>
+  <button type="button" role="tab" id="pestana-movimientos" aria-controls="movimientos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V4 M3 8l4-4 4 4 M17 4v16 M13 16l4 4 4-4"/></svg>Movimientos <span class="insignia" id="insignia-movimientos" hidden></span></button>
+  <button type="button" role="tab" id="pestana-calendarizacion" aria-controls="calendarizacion"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4"/></svg>Calendarización <span class="insignia" id="insignia-calendarizacion" hidden></span></button>
+  <button type="button" role="tab" id="pestana-resumen-semanal" aria-controls="resumen-semanal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z M8 9h8 M8 13h8 M8 17h5"/></svg>Resumen semanal</button>
+  <button type="button" role="tab" id="pestana-agentes" aria-controls="agentes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9h12v10H6z M12 5v4 M9.5 14h.01 M14.5 14h.01 M3 13v2 M21 13v2"/></svg>Agentes</button>
 </nav>
 
-<section class="nivel" id="finanzas" role="tabpanel" aria-labelledby="pestana-finanzas">
-  <h2>Finanzas</h2>
+<section id="finanzas" role="tabpanel" aria-labelledby="pestana-finanzas">
+  <div class="encabezado-panel">
+    <h2>Finanzas</h2>
+    <span class="detalle">Mes <span data-mes></span></span>
+  </div>
+  <div class="kpis">
+    <div class="kpi ingreso"><span>Ingresos del mes</span><strong id="ingresos-total" class="ingreso"></strong></div>
+    <div class="kpi gasto"><span>Gastos del mes</span><strong id="gastos-total" class="gasto"></strong></div>
+    <div class="kpi saldo"><span>Saldo</span><strong id="saldo-total"></strong></div>
+  </div>
   <div class="rejilla">
     <div class="tarjeta">
-      <h3>Resumen del mes <span class="detalle" data-mes></span></h3>
-      <div class="cifras">
-        <div class="cifra"><strong id="ingresos-total" class="ingreso"></strong><span class="detalle">ingresos</span></div>
-        <div class="cifra"><strong id="gastos-total" class="gasto"></strong><span class="detalle">gastos</span></div>
-        <div class="cifra"><strong id="saldo-total"></strong><span class="detalle">saldo</span></div>
-      </div>
-      <h4>Gastos por categoría</h4>
-      <table class="resumen"><tbody id="gastos-por-categoria"></tbody></table>
-      <h4>Ingresos por categoría</h4>
-      <table class="resumen"><tbody id="ingresos-por-categoria"></tbody></table>
+      <h3>Gastos por categoría</h3>
+      <ul class="barras" id="gastos-por-categoria"></ul>
+    </div>
+    <div class="tarjeta">
+      <h3>Ingresos por categoría</h3>
+      <ul class="barras ingresos" id="ingresos-por-categoria"></ul>
     </div>
     <div class="tarjeta">
       <h3>Nuevo movimiento</h3>
@@ -105,33 +206,47 @@
   </div>
 </section>
 
-<section class="nivel" id="movimientos" role="tabpanel" aria-labelledby="pestana-movimientos">
-  <div class="barra">
+<section id="movimientos" role="tabpanel" aria-labelledby="pestana-movimientos">
+  <div class="encabezado-panel">
     <h2>Movimientos</h2>
-    <label class="detalle">Mes <input type="month" id="mes-movimientos"></label>
+    <div class="herramientas">
+      <div class="segmentado" role="group" aria-label="Filtrar por tipo">
+        <button type="button" data-filtro="todos" aria-pressed="true">Todos</button>
+        <button type="button" data-filtro="gasto" aria-pressed="false">Gastos</button>
+        <button type="button" data-filtro="ingreso" aria-pressed="false">Ingresos</button>
+      </div>
+      <label class="en-fila">Mes <input type="month" id="mes-movimientos"></label>
+    </div>
   </div>
-  <div class="error" id="error-movimientos" role="alert"></div>
-  <table class="movimientos">
-    <thead><tr><th>Fecha</th><th>Tipo</th><th>Categoría</th><th>Nota</th><th class="monto">Monto</th><th></th></tr></thead>
-    <tbody id="lista-movimientos"></tbody>
-  </table>
+  <div class="tarjeta">
+    <div class="totales" id="totales-movimientos"></div>
+    <div class="error" id="error-movimientos" role="alert"></div>
+    <div class="tabla-contenedor">
+      <table class="movimientos">
+        <thead><tr><th>Fecha</th><th>Tipo</th><th>Categoría</th><th>Nota</th><th class="monto">Monto</th><th></th></tr></thead>
+        <tbody id="lista-movimientos"></tbody>
+      </table>
+    </div>
+  </div>
 </section>
 
-<section class="nivel" id="calendarizacion" role="tabpanel" aria-labelledby="pestana-calendarizacion">
-  <h2>Calendarización</h2>
+<section id="calendarizacion" role="tabpanel" aria-labelledby="pestana-calendarizacion">
+  <div class="encabezado-panel">
+    <h2>Calendarización</h2>
+    <span class="detalle">Mes <span data-mes></span></span>
+  </div>
+  <div class="kpis">
+    <div class="kpi saldo"><span>Eventos del mes</span><strong id="eventos-mes">0</strong></div>
+    <div class="kpi"><span>Cancelados</span><strong id="eventos-cancelados">0</strong></div>
+    <div class="kpi saldo"><span>Tareas pendientes</span><strong id="tareas-pendientes">0</strong></div>
+    <div class="kpi" id="cifra-vencidas"><span>Vencidas</span><strong id="tareas-vencidas">0</strong></div>
+  </div>
   <div class="rejilla">
     <div class="tarjeta">
-      <h3>Resumen <span class="detalle" data-mes></span></h3>
-      <div class="cifras">
-        <div class="cifra"><strong id="eventos-mes">0</strong><span class="detalle">eventos del mes</span></div>
-        <div class="cifra"><strong id="eventos-cancelados">0</strong><span class="detalle">cancelados</span></div>
-        <div class="cifra"><strong id="tareas-pendientes">0</strong><span class="detalle">tareas pendientes</span></div>
-        <div class="cifra" id="cifra-vencidas"><strong id="tareas-vencidas">0</strong><span class="detalle">vencidas</span></div>
-      </div>
       <h4 id="titulo-eventos-proximos"></h4>
-      <ul id="eventos-proximos"></ul>
+      <ul class="proximos" id="eventos-proximos"></ul>
       <h4 id="titulo-proximas"></h4>
-      <ul id="tareas-proximas"></ul>
+      <ul class="proximos" id="tareas-proximas"></ul>
     </div>
     <div class="tarjeta">
       <h3>Nuevo evento</h3>
@@ -155,7 +270,7 @@
     <div class="tarjeta ancha">
       <div class="barra">
         <h3>Eventos</h3>
-        <label class="detalle"><input type="checkbox" id="ver-pasados"> Mostrar eventos pasados</label>
+        <label class="en-fila"><input type="checkbox" id="ver-pasados"> Mostrar eventos pasados</label>
       </div>
       <div class="error" id="error-eventos" role="alert"></div>
       <ul id="lista-eventos"></ul>
@@ -168,19 +283,29 @@
   </div>
 </section>
 
-<section class="nivel" id="resumen-semanal" role="tabpanel" aria-labelledby="pestana-resumen-semanal">
-  <div class="barra">
+<section id="resumen-semanal" role="tabpanel" aria-labelledby="pestana-resumen-semanal">
+  <div class="encabezado-panel">
     <h2>Resumen semanal</h2>
-    <button type="button" class="neutro" id="recargar-semanal">Recargar</button>
+    <div class="herramientas">
+      <span class="detalle" id="semanal-actualizado"></span>
+      <button type="button" class="neutro" id="recargar-semanal">Recargar</button>
+    </div>
   </div>
-  <p class="detalle" id="semanal-actualizado"></p>
-  <pre class="semanal" id="semanal-contenido"></pre>
+  <div class="tarjeta">
+    <div class="semanal" id="semanal-contenido"></div>
+  </div>
 </section>
 
-<section class="nivel" id="agentes" role="tabpanel" aria-labelledby="pestana-agentes">
-  <h2>Agentes</h2>
-  <p class="vacio">Disponible en la Sesión 6</p>
+<section id="agentes" role="tabpanel" aria-labelledby="pestana-agentes">
+  <div class="encabezado-panel">
+    <h2>Agentes</h2>
+  </div>
+  <div class="tarjeta estado-vacio">
+    <p><strong>Disponible en la Sesión 6</strong></p>
+    <p class="detalle">Aquí se mostrarán los agentes de la agenda.</p>
+  </div>
 </section>
+</div>
 
 <script>
 "use strict";
@@ -325,8 +450,11 @@ function filaMovimiento(m) {
     }),
   );
   acciones.append(caja);
-  tr.append(el("td", m.fecha), el("td", m.tipo === "ingreso" ? "Ingreso" : "Gasto", m.tipo),
-            el("td", m.categoria), el("td", m.nota), monto, acciones);
+  const tipo = el("td");
+  tipo.append(el("span", m.tipo === "ingreso" ? "Ingreso" : "Gasto", "pastilla " + m.tipo));
+  const fecha = el("td", m.fecha);
+  fecha.style.whiteSpace = "nowrap";
+  tr.append(fecha, tipo, el("td", m.categoria), el("td", m.nota), monto, acciones);
   return tr;
 }
 
@@ -352,17 +480,60 @@ async function cargarMovimientos() {
   const mes = $("mes-movimientos").value || mesActual();
   const consulta = "?mes=" + encodeURIComponent(mes);
   const [gastos, ingresos] = await Promise.all([api("GET", "/api/gastos" + consulta), api("GET", "/api/ingresos" + consulta)]);
-  const todos = [...ingresos, ...gastos].sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id);
+  movimientos = [...ingresos, ...gastos].sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id);
+  movimientosMes = mes;
+  pintarMovimientos();
+}
+
+// Filtro por tipo (solo en la página: el servidor ya devolvió el mes completo).
+let movimientos = [];
+let movimientosMes = "";
+let filtroTipo = "todos";
+
+function soles(centimos) {
+  return "S/ " + aDecimal(centimos);
+}
+
+function pintarMovimientos() {
+  const visibles = movimientos.filter((m) => filtroTipo === "todos" || m.tipo === filtroTipo);
   const cuerpo = $("lista-movimientos");
   cuerpo.replaceChildren();
-  if (todos.length === 0) {
+  if (visibles.length === 0) {
     const tr = el("tr");
-    const td = el("td", "No hay movimientos en " + mes + ".", "vacio");
+    const nombre = { todos: "movimientos", gasto: "gastos", ingreso: "ingresos" }[filtroTipo];
+    const td = el("td", "No hay " + nombre + " en " + movimientosMes + ".", "vacio");
     td.colSpan = 6;
     tr.append(td);
     cuerpo.append(tr);
   }
-  for (const m of todos) cuerpo.append(filaMovimiento(m));
+  for (const m of visibles) cuerpo.append(filaMovimiento(m));
+
+  // Totales del mes en céntimos enteros (monto_centimos ya está en soles).
+  const suma = (tipo) => movimientos.filter((m) => m.tipo === tipo).reduce((s, m) => s + m.monto_centimos, 0);
+  const totales = $("totales-movimientos");
+  totales.replaceChildren();
+  const cifra = (texto, valor, clase) => {
+    const span = el("span", texto + " ");
+    span.append(el("strong", valor, clase));
+    totales.append(span);
+  };
+  cifra("Movimientos:", String(movimientos.length));
+  cifra("Ingresos:", soles(suma("ingreso")), "ingreso");
+  cifra("Gastos:", soles(suma("gasto")), "gasto");
+
+  const insignia = $("insignia-movimientos");
+  insignia.textContent = movimientos.length;
+  insignia.hidden = movimientos.length === 0;
+}
+
+for (const b of document.querySelectorAll(".segmentado [data-filtro]")) {
+  b.addEventListener("click", () => {
+    filtroTipo = b.dataset.filtro;
+    for (const o of document.querySelectorAll(".segmentado [data-filtro]")) {
+      o.setAttribute("aria-pressed", String(o === b));
+    }
+    pintarMovimientos();
+  });
 }
 
 // --- Eventos ------------------------------------------------------------
@@ -454,9 +625,15 @@ function filaEvento(e) {
   const fila = el("div", null, "fila");
   const info = el("div");
   const cancelado = e.estado === "cancelado";
-  info.append(el("span", "#" + e.id + " " + e.titulo, cancelado || e.pasado ? "hecha" : ""));
-  if (cancelado) info.append(el("span", "CANCELADO", "cancelado-etiqueta"));
-  info.append(el("div", [rangoEvento(e), e.lugar].filter(Boolean).join(" · "), "detalle"));
+  const titulo = el("div", null, "titulo-item" + (cancelado || e.pasado ? " hecha" : ""));
+  titulo.append(el("span", "#" + e.id, "id-item"), el("span", e.titulo));
+  info.append(titulo);
+  const etiquetas = el("div", null, "etiquetas");
+  etiquetas.append(el("span", rangoEvento(e), "etiqueta"));
+  if (cancelado) etiquetas.append(el("span", "Cancelado", "etiqueta cancelado"));
+  else if (e.pasado) etiquetas.append(el("span", "Pasado", "etiqueta"));
+  info.append(etiquetas);
+  if (e.lugar) info.append(el("div", e.lugar, "detalle"));
   if (e.descripcion) info.append(el("div", e.descripcion, "detalle"));
   info.append(el("div", e.invitados.length ? "Invitados (" + e.invitados.length + "): " + e.invitados.join(", ") : "Sin invitados", "detalle"));
 
@@ -523,12 +700,19 @@ function filaTarea(t, subs) {
   const li = el("li", null, "tarea");
   const fila = el("div", null, "fila");
   const info = el("div");
-  info.append(el("span", "#" + t.id + " " + t.titulo, t.estado === "hecha" ? "hecha" : ""));
-  if (t.vencida) info.append(el("span", "VENCIDA", "vencida"));
-  const partes = [t.categoria, t.prioridad];
-  if (t.fecha_limite) partes.push("límite " + t.fecha_limite);
-  if (subs && subs.length) partes.push(subs.filter((s) => s.estado === "hecha").length + "/" + subs.length + " subtareas");
-  info.append(el("div", partes.join(" · "), "detalle"));
+  const titulo = el("div", null, "titulo-item" + (t.estado === "hecha" ? " hecha" : ""));
+  titulo.append(el("span", "#" + t.id, "id-item"), el("span", t.titulo));
+  info.append(titulo);
+  const etiquetas = el("div", null, "etiquetas");
+  if (t.vencida) etiquetas.append(el("span", "Vencida", "etiqueta vencida"));
+  // La clase de color solo se aplica a las prioridades conocidas.
+  const prioridad = ["critica", "alta", "media", "baja"].includes(t.prioridad) ? " " + t.prioridad : "";
+  etiquetas.append(el("span", "Prioridad " + t.prioridad, "etiqueta" + prioridad), el("span", t.categoria, "etiqueta"));
+  if (t.fecha_limite) etiquetas.append(el("span", "Límite " + t.fecha_limite, "etiqueta"));
+  if (subs && subs.length) {
+    etiquetas.append(el("span", subs.filter((s) => s.estado === "hecha").length + "/" + subs.length + " subtareas", "etiqueta"));
+  }
+  info.append(etiquetas);
   if (t.descripcion) info.append(el("div", t.descripcion, "detalle"));
 
   const acciones = el("div", null, "acciones");
@@ -597,19 +781,26 @@ function pintarTareas() {
 }
 
 // --- Resumen ------------------------------------------------------------
-function pintarTablaCategorias(id, filas, textoVacio) {
-  const cuerpo = $(id);
-  cuerpo.replaceChildren();
-  if (filas.length === 0) {
-    const tr = el("tr");
-    tr.append(el("td", textoVacio, "vacio"), el("td"));
-    cuerpo.append(tr);
+// Cada categoría con una barra proporcional a su parte del total, de mayor a menor.
+function pintarBarras(id, filas, total, textoVacio) {
+  const lista = $(id);
+  lista.replaceChildren();
+  if (filas.length === 0) lista.append(el("li", textoVacio, "vacio"));
+  for (const c of [...filas].sort((a, b) => b.centimos - a.centimos)) {
+    const li = el("li");
+    const pista = el("div", null, "pista");
+    const relleno = el("div", null, "relleno");
+    relleno.style.width = (total > 0 ? Math.round((c.centimos / total) * 100) : 0) + "%";
+    pista.append(relleno);
+    li.append(el("span", c.categoria), el("span", c.soles, "monto"), pista);
+    lista.append(li);
   }
-  for (const c of filas) {
-    const tr = el("tr");
-    tr.append(el("td", c.categoria), el("td", c.soles));
-    cuerpo.append(tr);
-  }
+}
+
+function itemProximo(fecha, texto) {
+  const li = el("li");
+  li.append(el("span", fecha, "fecha-chip"), el("span", texto));
+  return li;
 }
 
 function pintarResumen(r) {
@@ -620,8 +811,8 @@ function pintarResumen(r) {
   $("gastos-total").textContent = f.gastos_soles;
   $("saldo-total").textContent = f.saldo_soles;
   $("saldo-total").className = f.saldo_centimos < 0 ? "gasto" : "ingreso";
-  pintarTablaCategorias("gastos-por-categoria", f.gastos_por_categoria, "Sin gastos este mes.");
-  pintarTablaCategorias("ingresos-por-categoria", f.ingresos_por_categoria, "Sin ingresos este mes.");
+  pintarBarras("gastos-por-categoria", f.gastos_por_categoria, f.gastos_centimos, "Sin gastos este mes.");
+  pintarBarras("ingresos-por-categoria", f.ingresos_por_categoria, f.ingresos_centimos, "Sin ingresos este mes.");
 
   const c = r.calendarizacion;
   $("eventos-mes").textContent = c.eventos_mes;
@@ -632,29 +823,74 @@ function pintarResumen(r) {
   $("titulo-eventos-proximos").textContent = "Eventos de los próximos " + c.dias_proximos + " días";
   const eventosProximos = $("eventos-proximos");
   eventosProximos.replaceChildren();
-  if (c.eventos_proximos.length === 0) eventosProximos.append(el("li", "Ninguno.", "vacio detalle"));
+  if (c.eventos_proximos.length === 0) eventosProximos.append(el("li", "Ninguno.", "vacio"));
   for (const e of c.eventos_proximos) {
-    eventosProximos.append(el("li", rangoEvento(e) + " · " + e.titulo + (e.lugar ? " (" + e.lugar + ")" : ""), "detalle"));
+    eventosProximos.append(itemProximo(rangoEvento(e), e.titulo + (e.lugar ? " · " + e.lugar : "")));
   }
   $("titulo-proximas").textContent = "Tareas que vencen en los próximos " + c.dias_proximos + " días";
   const proximas = $("tareas-proximas");
   proximas.replaceChildren();
-  if (c.tareas_proximas.length === 0) proximas.append(el("li", "Ninguna.", "vacio detalle"));
-  for (const t of c.tareas_proximas) proximas.append(el("li", t.fecha_limite + " · #" + t.id + " " + t.titulo, "detalle"));
+  if (c.tareas_proximas.length === 0) proximas.append(el("li", "Ninguna.", "vacio"));
+  for (const t of c.tareas_proximas) proximas.append(itemProximo(t.fecha_limite, "#" + t.id + " " + t.titulo));
+
+  // En la pestaña: las vencidas en rojo; si no hay, las pendientes.
+  const insignia = $("insignia-calendarizacion");
+  insignia.textContent = c.tareas_vencidas || c.tareas_pendientes;
+  insignia.classList.toggle("alerta", c.tareas_vencidas > 0);
+  insignia.title = c.tareas_vencidas ? c.tareas_vencidas + " tarea(s) vencida(s)" : c.tareas_pendientes + " tarea(s) pendiente(s)";
+  insignia.hidden = !c.tareas_pendientes;
 }
 
-// El Markdown lo escribe la skill /resumen-semanal; se muestra tal cual, como texto.
+// El Markdown lo escribe la skill /resumen-semanal. Solo se reconocen títulos (#, ##), viñetas (-)
+// y la línea **Alerta:**; todo se inserta como texto, nunca como HTML.
+function pintarMarkdownSemanal(texto) {
+  const raiz = document.createDocumentFragment();
+  const sinNegritas = (s) => s.replace(/\*\*/g, "");
+  let bloque = null;
+  let lista = null;
+  for (const cruda of texto.split(/\r?\n/)) {
+    const linea = cruda.trim();
+    if (!linea) { lista = null; continue; }
+    if (linea.startsWith("## ")) {
+      bloque = el("div", null, "bloque");
+      bloque.append(el("h4", sinNegritas(linea.slice(3))));
+      raiz.append(bloque);
+      lista = null;
+    } else if (linea.startsWith("# ")) {
+      raiz.append(el("h3", sinNegritas(linea.slice(2))));
+      bloque = null;
+    } else if (/^\*\*Alerta:\*\*/i.test(linea)) {
+      const caja = el("div", null, "aviso-caja");
+      caja.append(el("strong", "Alerta"), el("span", sinNegritas(linea.replace(/^\*\*Alerta:\*\*/i, "")).trim()));
+      raiz.append(caja);
+      bloque = null;
+    } else if (/^[-*] /.test(linea)) {
+      if (!lista) {
+        lista = el("ul");
+        (bloque || raiz).append(lista);
+      }
+      lista.append(el("li", sinNegritas(linea.slice(2))));
+    } else {
+      (bloque || raiz).append(el("p", sinNegritas(linea)));
+      lista = null;
+    }
+  }
+  return raiz;
+}
+
 async function cargarResumenSemanal() {
   const contenido = $("semanal-contenido");
   const actualizado = $("semanal-actualizado");
   try {
     const r = await api("GET", "/api/resumen-semanal");
     contenido.className = "semanal";
-    contenido.textContent = r.contenido;
+    contenido.replaceChildren(pintarMarkdownSemanal(r.contenido));
     actualizado.textContent = "Actualizado: " + r.actualizado.replace("T", " ");
   } catch (e) {
-    contenido.className = "semanal vacio";
-    contenido.textContent = e.message;
+    contenido.className = "semanal estado-vacio";
+    const ayuda = el("p", "Ejecuta ", "detalle");
+    ayuda.append(el("code", "/resumen-semanal"), " en Claude Code y pulsa «Recargar».");
+    contenido.replaceChildren(el("p", e.message), ayuda);
     actualizado.textContent = "";
   }
 }
@@ -764,6 +1000,8 @@ for (const [i, p] of PESTANAS.entries()) {
 
 async function iniciar() {
   mostrarPestana(location.hash.slice(1));
+  const hoy = new Date().toLocaleDateString("es-PE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  $("hoy").textContent = hoy.charAt(0).toUpperCase() + hoy.slice(1);
   $("mes-movimientos").value = mesActual();
   try {
     catalogo = await api("GET", "/api/categorias");
