@@ -14,12 +14,15 @@ TIEMPO_MAXIMO = 20  # segundos
 
 
 def main() -> int:
+    # Claude Code lee la salida como UTF-8; en Windows Python usaría la codificación de la consola (cp1252).
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     proyecto = Path(os.environ.get("CLAUDE_PROJECT_DIR") or ".")
     try:
         r = subprocess.run(
             [sys.executable, "-m", "agenda_personal", "resumen"],
             cwd=proyecto, capture_output=True, text=True, encoding="utf-8", errors="replace",
-            timeout=TIEMPO_MAXIMO,
+            timeout=TIEMPO_MAXIMO, env={**os.environ, "PYTHONIOENCODING": "utf-8"},
         )
     except (OSError, subprocess.TimeoutExpired) as e:
         print(f"contexto_agenda: no se pudo obtener el resumen ({e}).", file=sys.stderr)

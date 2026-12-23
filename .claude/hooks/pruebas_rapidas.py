@@ -16,6 +16,8 @@ TIEMPO_MAXIMO = 120  # segundos
 
 
 def main() -> int:
+    # Claude Code lee la salida como UTF-8; en Windows Python usaría la codificación de la consola (cp1252).
+    sys.stderr.reconfigure(encoding="utf-8")
     try:
         datos = json.load(sys.stdin)
     except (json.JSONDecodeError, UnicodeDecodeError):
@@ -32,7 +34,7 @@ def main() -> int:
         r = subprocess.run(
             [sys.executable, "-m", "unittest", "discover", "-s", "tests"],
             cwd=proyecto, capture_output=True, text=True, encoding="utf-8", errors="replace",
-            timeout=TIEMPO_MAXIMO,
+            timeout=TIEMPO_MAXIMO, env={**os.environ, "PYTHONIOENCODING": "utf-8"},
         )
     except subprocess.TimeoutExpired:
         print(f"Las pruebas tardaron más de {TIEMPO_MAXIMO} s tras editar {Path(archivo).name}: "

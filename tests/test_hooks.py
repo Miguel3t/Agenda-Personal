@@ -52,6 +52,15 @@ class TestPruebasRapidas(unittest.TestCase):
         self.assertIn("fallo sembrado", r.stderr)
         self.assertIn("FAILED", r.stderr)
 
+    def test_resumen_del_error_en_utf8(self):
+        self.prueba("self.assertEqual(1, 2, 'falló la conversión')")
+        entorno = {**os.environ, "CLAUDE_PROJECT_DIR": str(self.proyecto), "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"}
+        r = subprocess.run([sys.executable, str(PRUEBAS_RAPIDAS)], input=evento("a.py").encode("utf-8"),
+                           capture_output=True, timeout=60, env=entorno)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("falló la conversión".encode("utf-8"), r.stderr)
+        self.assertIn("Corrígelo".encode("utf-8"), r.stderr)
+
     def test_json_invalido_no_bloquea(self):
         r = ejecutar(PRUEBAS_RAPIDAS, self.proyecto, "no es json")
         self.assertEqual(r.returncode, 1)
@@ -62,6 +71,12 @@ class TestContextoAgenda(unittest.TestCase):
         r = ejecutar(CONTEXTO, RAIZ)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("Tareas pendientes:", r.stdout)
+
+    def test_salida_en_utf8_aunque_la_consola_no_lo_sea(self):
+        # Claude Code lee la salida como UTF-8; en Windows la consola suele ser cp1252.
+        entorno = {**os.environ, "CLAUDE_PROJECT_DIR": str(RAIZ), "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"}
+        r = subprocess.run([sys.executable, str(CONTEXTO)], capture_output=True, timeout=60, env=entorno)
+        self.assertIn("sesión".encode("utf-8"), r.stdout)
 
     def test_si_falla_no_bloquea(self):
         with tempfile.TemporaryDirectory() as vacia:  # sin el paquete agenda_personal
