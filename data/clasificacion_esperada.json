@@ -1,0 +1,14 @@
+[
+  {"id": 1, "categoria": "trabajo", "prioridad": "alta"},
+  {"id": 2, "categoria": "finanzas", "prioridad": "alta"},
+  {"id": 3, "categoria": "hogar", "prioridad": "media"},
+  {"id": 4, "categoria": "estudio", "prioridad": "critica"},
+  {"id": 5, "categoria": "estudio", "prioridad": "media"},
+  {"id": 6, "categoria": "trabajo", "prioridad": "alta"},
+  {"id": 7, "categoria": "hogar", "prioridad": "media"},
+  {"id": 8, "categoria": "finanzas", "prioridad": "alta"},
+  {"id": 9, "categoria": "otros", "prioridad": "baja"},
+  {"id": 10, "categoria": "finanzas", "prioridad": "alta"},
+  {"id": 11, "categoria": "estudio", "prioridad": "media"},
+  {"id": 12, "categoria": "trabajo", "prioridad": "critica"}
+]

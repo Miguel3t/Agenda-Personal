@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+data/tareas.json
+data/gastos.json
+data/ingresos.json
+data/eventos.json
+clasificacion_resultado.json
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Esqueleto independiente con su propio repositorio git (paquete proyecto_personal)
+agenda-personal/

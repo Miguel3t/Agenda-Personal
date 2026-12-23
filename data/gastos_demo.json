@@ -1,0 +1,8 @@
+[
+  {"id": 1, "monto_centimos": 4500, "categoria": "comida", "nota": "Almuerzo en el mercado", "fecha": "2026-01-03"},
+  {"id": 2, "monto_centimos": 2000, "categoria": "transporte", "nota": "Taxi al trabajo", "fecha": "2026-01-04"},
+  {"id": 3, "monto_centimos": 12000, "categoria": "servicios", "nota": "Recibo de luz", "fecha": "2026-01-05"},
+  {"id": 4, "monto_centimos": 3500, "categoria": "ocio", "nota": "Entrada al cine", "fecha": "2026-01-05"},
+  {"id": 5, "monto_centimos": 8000, "categoria": "comida", "nota": "Compras del mercado", "fecha": "2026-01-06"},
+  {"id": 6, "monto_centimos": 9000, "categoria": "servicios", "nota": "Internet del hogar", "fecha": "2026-01-07"}
+]

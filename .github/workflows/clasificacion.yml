@@ -1,0 +1,48 @@
+name: Clasificación automática
+
+# Solo manual: cada ejecución consume la API de Anthropic (ver docs/RIESGOS_Y_COSTOS.md).
+on:
+  workflow_dispatch:
+    inputs:
+      minimo:
+        description: "Exactitud mínima de categoría y prioridad (0 a 1)"
+        default: "0.75"
+      presupuesto_usd:
+        description: "Tope de gasto de la ejecución en dólares"
+        default: "0.50"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clasificacion
+  cancel-in-progress: false
+
+jobs:
+  clasificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Instalar Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Clasificar y validar
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLASIFICAR_MINIMO: ${{ inputs.minimo }}
+          CLASIFICAR_MAX_BUDGET_USD: ${{ inputs.presupuesto_usd }}
+          CLASIFICAR_MAX_TURNS: "3"
+        run: bash scripts/clasificar.sh clasificacion_resultado.json
+      - name: Guardar el resultado
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: clasificacion_resultado
+          path: clasificacion_resultado.json
+          if-no-files-found: ignore

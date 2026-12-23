@@ -1,0 +1,16 @@
+{
+  "tareas": [
+    {"id": 1, "categoria": "trabajo", "prioridad": "alta", "motivo": "Entrega a cliente con fecha cercana.", "requiere_atencion": false},
+    {"id": 2, "categoria": "finanzas", "prioridad": "alta", "motivo": "Pago de tarjeta con vencimiento el 15.", "requiere_atencion": false},
+    {"id": 3, "categoria": "hogar", "prioridad": "media", "motivo": "Compra doméstica sin urgencia.", "requiere_atencion": false},
+    {"id": 4, "categoria": "estudio", "prioridad": "critica", "motivo": "Sustentación mañana a primera hora: urgente.", "requiere_atencion": true},
+    {"id": 5, "categoria": "estudio", "prioridad": "media", "motivo": "Lectura para clase del jueves.", "requiere_atencion": false},
+    {"id": 6, "categoria": "trabajo", "prioridad": "alta", "motivo": "Coordinación de trabajo con un proveedor.", "requiere_atencion": false},
+    {"id": 7, "categoria": "hogar", "prioridad": "media", "motivo": "Reparación menor del hogar.", "requiere_atencion": false},
+    {"id": 8, "categoria": "finanzas", "prioridad": "alta", "motivo": "Control del presupuesto del mes.", "requiere_atencion": false},
+    {"id": 9, "categoria": "otros", "prioridad": "baja", "motivo": "Contacto familiar sin fecha.", "requiere_atencion": false},
+    {"id": 10, "categoria": "finanzas", "prioridad": "alta", "motivo": "Factura de servicio pendiente de pago.", "requiere_atencion": false},
+    {"id": 11, "categoria": "estudio", "prioridad": "media", "motivo": "Preparación de examen sin fecha cercana.", "requiere_atencion": false},
+    {"id": 12, "categoria": "trabajo", "prioridad": "critica", "motivo": "Cliente esperando respuesta hoy mismo.", "requiere_atencion": true}
+  ]
+}

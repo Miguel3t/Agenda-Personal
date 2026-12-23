@@ -1,0 +1,4 @@
+# Normaliza los saltos de línea en el repositorio; los scripts de bash siempre con LF
+# (con CRLF, bash falla en Windows y en Linux al leer "set -euo pipefail\r").
+* text=auto
+*.sh text eol=lf

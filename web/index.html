@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agenda Personal</title>
+<style>
+  :root { color-scheme: light dark; --borde: #8884; --suave: #8881; --acento: #2563eb; --peligro: #dc2626; --ok: #16a34a; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; margin: 0 auto; padding: 1.5rem; max-width: 1200px; line-height: 1.4; }
+  h1 { margin: 0 0 1rem; }
+  .nivel { border: 1px solid var(--borde); border-radius: 10px; padding: 1rem 1.25rem 1.25rem; margin-bottom: 1.25rem; }
+  .nivel > h2 { margin: 0 0 .75rem; font-size: 1.3rem; }
+  .rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; align-items: start; }
+  .tarjeta { background: var(--suave); border-radius: 8px; padding: 1rem; }
+  .tarjeta.ancha { grid-column: 1 / -1; }
+  h3 { margin: 0 0 .6rem; font-size: 1.05rem; }
+  h4 { margin: .8rem 0 .3rem; font-size: .9rem; opacity: .8; }
+  form, .campos { display: grid; gap: .5rem; }
+  label { display: grid; gap: .2rem; font-size: .9rem; }
+  label[hidden] { display: none; }
+  input, textarea, select, button { font: inherit; padding: .4rem .5rem; }
+  button { cursor: pointer; border: 1px solid var(--acento); background: var(--acento); color: #fff; border-radius: 4px; }
+  button.secundario { background: transparent; color: var(--acento); padding: .2rem .5rem; font-size: .85rem; }
+  button.neutro { background: transparent; color: inherit; border-color: var(--borde); padding: .2rem .5rem; font-size: .85rem; }
+  button.peligro { background: transparent; color: var(--peligro); border-color: var(--peligro); padding: .2rem .5rem; font-size: .85rem; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li.tarea { padding: .5rem 0; border-bottom: 1px solid var(--borde); }
+  li.tarea:last-child { border-bottom: 0; }
+  .fila { display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; }
+  .acciones { display: flex; gap: .3rem; flex-wrap: wrap; justify-content: flex-end; }
+  ul.subtareas { margin: .4rem 0 0 1.2rem; padding-left: .6rem; border-left: 2px solid var(--borde); }
+  ul.subtareas li.tarea { padding: .35rem 0; font-size: .95rem; }
+  .hecha { text-decoration: line-through; opacity: .6; }
+  .vencida { color: var(--peligro); font-weight: 600; font-size: .75rem; margin-left: .4rem; }
+  .detalle { font-size: .8rem; opacity: .75; }
+  .error { color: var(--peligro); min-height: 1.2em; font-size: .9rem; }
+  .edicion { display: grid; gap: .4rem; margin-top: .3rem; }
+  .edicion .acciones { justify-content: flex-start; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { padding: .3rem .25rem; text-align: left; vertical-align: top; }
+  .resumen td:last-child { text-align: right; }
+  tfoot td { font-weight: 600; border-top: 1px solid var(--borde); }
+  table.movimientos th { font-size: .8rem; opacity: .75; border-bottom: 1px solid var(--borde); }
+  table.movimientos td { border-bottom: 1px solid var(--borde); }
+  table.movimientos .monto { text-align: right; white-space: nowrap; }
+  .ingreso { color: var(--ok); }
+  .gasto { color: var(--peligro); }
+  .cifras { display: flex; gap: 1.5rem; margin-bottom: .6rem; flex-wrap: wrap; }
+  .cifra strong { display: block; font-size: 1.5rem; }
+  .cifra.alerta strong { color: var(--peligro); }
+  .barra { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .5rem; }
+  .barra label { display: flex; align-items: center; gap: .4rem; }
+  .vacio { opacity: .6; font-style: italic; }
+  .campos input, .campos select, .campos textarea { width: 100%; min-width: 0; }
+  .cancelado-etiqueta { color: var(--peligro); font-weight: 600; font-size: .75rem; margin-left: .4rem; }
+  .invitados { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .3rem; }
+  .invitado { display: inline-flex; align-items: center; gap: .2rem; border: 1px solid var(--borde); border-radius: 999px; padding: .05rem .2rem .05rem .55rem; font-size: .8rem; }
+  .invitado button { border: 0; background: transparent; color: inherit; padding: 0 .3rem; font-size: .9rem; line-height: 1; }
+  .agregar { display: flex; gap: .3rem; }
+  .agregar input { flex: 1; }
+  .campos.en-linea { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); column-gap: .75rem; align-items: end; margin: .3rem 0 .5rem; }
+</style>
+</head>
+<body>
+<h1>Agenda Personal</h1>
+
+<section class="nivel" id="finanzas">
+  <h2>Finanzas</h2>
+  <div class="rejilla">
+    <div class="tarjeta">
+      <h3>Resumen del mes <span class="detalle" data-mes></span></h3>
+      <div class="cifras">
+        <div class="cifra"><strong id="ingresos-total" class="ingreso"></strong><span class="detalle">ingresos</span></div>
+        <div class="cifra"><strong id="gastos-total" class="gasto"></strong><span class="detalle">gastos</span></div>
+        <div class="cifra"><strong id="saldo-total"></strong><span class="detalle">saldo</span></div>
+      </div>
+      <h4>Gastos por categoría</h4>
+      <table class="resumen"><tbody id="gastos-por-categoria"></tbody></table>
+      <h4>Ingresos por categoría</h4>
+      <table class="resumen"><tbody id="ingresos-por-categoria"></tbody></table>
+    </div>
+    <div class="tarjeta">
+      <h3>Nuevo movimiento</h3>
+      <form id="form-movimiento">
+        <div id="campos-nuevo"></div>
+        <button type="submit">Registrar</button>
+        <div class="error" id="error-movimiento" role="alert"></div>
+      </form>
+    </div>
+    <div class="tarjeta ancha">
+      <div class="barra">
+        <h3>Movimientos</h3>
+        <label class="detalle">Mes <input type="month" id="mes-movimientos"></label>
+      </div>
+      <div class="error" id="error-movimientos" role="alert"></div>
+      <table class="movimientos">
+        <thead><tr><th>Fecha</th><th>Tipo</th><th>Categoría</th><th>Nota</th><th class="monto">Monto</th><th></th></tr></thead>
+        <tbody id="lista-movimientos"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="nivel" id="calendarizacion">
+  <h2>Calendarización</h2>
+  <div class="rejilla">
+    <div class="tarjeta">
+      <h3>Resumen <span class="detalle" data-mes></span></h3>
+      <div class="cifras">
+        <div class="cifra"><strong id="eventos-mes">0</strong><span class="detalle">eventos del mes</span></div>
+        <div class="cifra"><strong id="eventos-cancelados">0</strong><span class="detalle">cancelados</span></div>
+        <div class="cifra"><strong id="tareas-pendientes">0</strong><span class="detalle">tareas pendientes</span></div>
+        <div class="cifra" id="cifra-vencidas"><strong id="tareas-vencidas">0</strong><span class="detalle">vencidas</span></div>
+      </div>
+      <h4 id="titulo-eventos-proximos"></h4>
+      <ul id="eventos-proximos"></ul>
+      <h4 id="titulo-proximas"></h4>
+      <ul id="tareas-proximas"></ul>
+    </div>
+    <div class="tarjeta">
+      <h3>Nuevo evento</h3>
+      <form id="form-evento">
+        <div id="campos-evento"></div>
+        <button type="submit">Crear evento</button>
+        <div class="error" id="error-evento" role="alert"></div>
+      </form>
+    </div>
+    <div class="tarjeta">
+      <h3>Nueva tarea</h3>
+      <form id="form-tarea">
+        <label>Título <input name="titulo" required maxlength="200"></label>
+        <label>Descripción <textarea name="descripcion" rows="2" maxlength="2000"></textarea></label>
+        <label>Fecha límite <input name="fecha_limite" type="date"></label>
+        <label>Tarea principal <select name="padre_id" id="select-padre"><option value="">Ninguna (tarea principal)</option></select></label>
+        <button type="submit">Crear tarea</button>
+        <div class="error" id="error-tarea" role="alert"></div>
+      </form>
+    </div>
+    <div class="tarjeta ancha">
+      <div class="barra">
+        <h3>Eventos</h3>
+        <label class="detalle"><input type="checkbox" id="ver-pasados"> Mostrar eventos pasados</label>
+      </div>
+      <div class="error" id="error-eventos" role="alert"></div>
+      <ul id="lista-eventos"></ul>
+    </div>
+    <div class="tarjeta ancha">
+      <h3>Tareas</h3>
+      <div class="error" id="error-lista" role="alert"></div>
+      <ul id="lista-tareas"></ul>
+    </div>
+  </div>
+</section>
+
+<section class="nivel">
+  <h2>Agentes</h2>
+  <p class="vacio">Disponible en la Sesión 6</p>
+</section>
+
+<script>
+"use strict";
+// Todo el texto se inserta con textContent: nada del servidor se interpreta como HTML.
+const $ = (id) => document.getElementById(id);
+const NOMBRE_MONEDA = { PEN: "Soles (S/)", USD: "Dólares (US$)" };
+let tareas = [];
+let catalogo = { gasto: [], ingreso: [], monedas: ["PEN"] };
+
+async function api(metodo, ruta, cuerpo) {
+  const opciones = { method: metodo, headers: {} };
+  if (cuerpo !== undefined) {
+    opciones.headers["Content-Type"] = "application/json";
+    opciones.body = JSON.stringify(cuerpo);
+  }
+  const resp = await fetch(ruta, opciones);
+  const datos = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(datos.error || ("Error " + resp.status));
+  return datos;
+}
+
+function el(etiqueta, texto, clase) {
+  const e = document.createElement(etiqueta);
+  if (texto !== undefined && texto !== null) e.textContent = texto;
+  if (clase) e.className = clase;
+  return e;
+}
+
+function boton(texto, clase, accion) {
+  const b = el("button", texto, clase);
+  b.type = "button";
+  b.addEventListener("click", accion);
+  return b;
+}
+
+function campo(etiqueta, control) {
+  const l = el("label", etiqueta);
+  l.append(control);
+  return l;
+}
+
+function entrada(tipo, valor, atributos) {
+  const i = el(tipo === "textarea" ? "textarea" : "input");
+  if (tipo !== "textarea") i.type = tipo;
+  i.value = valor || "";
+  Object.assign(i, atributos || {});
+  return i;
+}
+
+function selector(opciones, valor) {
+  const s = el("select");
+  for (const [v, texto] of opciones) {
+    const o = el("option", texto);
+    o.value = v;
+    s.append(o);
+  }
+  if (valor !== undefined) s.value = valor;
+  return s;
+}
+
+function aDecimal(centimos) {  // 1250 -> "12.50" sin pasar por coma flotante
+  return Math.floor(centimos / 100) + "." + String(centimos % 100).padStart(2, "0");
+}
+
+function mesActual() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+}
+
+// --- Movimientos (gastos e ingresos) -----------------------------------
+// Construye los campos de un movimiento; sirve para el alta y para editar en la fila.
+function camposMovimiento(valores, conTipo) {
+  const v = valores || {};
+  const caja = el("div", null, conTipo ? "campos" : "campos en-linea");
+  const tipo = selector([["gasto", "Gasto"], ["ingreso", "Ingreso"]], v.tipo || "gasto");
+  const monto = entrada("text", v.monto_centimos ? aDecimal(v.moneda === "USD" ? v.monto_original_centimos : v.monto_centimos) : "",
+    { required: true, inputMode: "decimal", placeholder: "12.50" });
+  const moneda = selector(catalogo.monedas.map((m) => [m, NOMBRE_MONEDA[m] || m]), v.moneda || "PEN");
+  const tipoCambio = entrada("text", v.tipo_cambio_texto || "", { inputMode: "decimal", placeholder: "3.75" });
+  const etiquetaCambio = campo("Tipo de cambio (S/ por US$)", tipoCambio);
+  const categoria = el("select");
+  const nota = entrada("text", v.nota, { maxLength: 2000 });
+  const fecha = entrada("date", v.fecha);
+
+  function opcionesCategoria() {
+    const actual = categoria.value || v.categoria || "";
+    const lista = tipo.value === "ingreso"
+      ? catalogo.ingreso.map((c) => [c, c])
+      : [["", "Automática (según la nota)"], ...catalogo.gasto.map((c) => [c, c])];
+    categoria.replaceChildren(...selector(lista).children);
+    categoria.value = lista.some(([c]) => c === actual) ? actual : lista[0][0];
+  }
+  function mostrarCambio() {
+    etiquetaCambio.hidden = moneda.value !== "USD";
+    if (moneda.value !== "USD") tipoCambio.value = "";
+  }
+  tipo.addEventListener("change", opcionesCategoria);
+  moneda.addEventListener("change", mostrarCambio);
+  opcionesCategoria();
+  mostrarCambio();
+
+  if (conTipo) caja.append(campo("Tipo", tipo));
+  caja.append(campo("Monto", monto), campo("Moneda", moneda), etiquetaCambio,
+              campo("Categoría", categoria), campo("Nota", nota), campo("Fecha", fecha));
+  return {
+    nodo: caja,
+    tipo: () => tipo.value,
+    datos: () => ({
+      monto: monto.value, moneda: moneda.value, tipo_cambio: tipoCambio.value || null,
+      categoria: categoria.value || null, nota: nota.value, fecha: fecha.value || null,
+    }),
+    enfocar: () => monto.focus(),
+  };
+}
+
+const rutaDe = (tipo) => tipo === "ingreso" ? "/api/ingresos" : "/api/gastos";
+
+async function accionMovimiento(accion) {
+  try {
+    await accion();
+    $("error-movimientos").textContent = "";
+    await refrescar();
+  } catch (e) {
+    $("error-movimientos").textContent = e.message;
+  }
+}
+
+function filaMovimiento(m) {
+  const tr = el("tr");
+  const monto = el("td", null, "monto");
+  monto.append(el("div", (m.tipo === "ingreso" ? "+ " : "- ") + m.soles, m.tipo));
+  if (m.moneda === "USD") monto.append(el("div", m.original + " · TC " + m.tipo_cambio_texto, "detalle"));
+  const acciones = el("td");
+  const caja = el("div", null, "acciones");
+  caja.append(
+    boton("Editar", "neutro", () => editarMovimiento(tr, m)),
+    boton("Eliminar", "peligro", () => {
+      const texto = (m.tipo === "ingreso" ? "el ingreso" : "el gasto") + " #" + m.id + " de " + m.soles;
+      if (window.confirm("¿Eliminar " + texto + "? No se puede deshacer.")) {
+        accionMovimiento(() => api("DELETE", rutaDe(m.tipo) + "/" + m.id));
+      }
+    }),
+  );
+  acciones.append(caja);
+  tr.append(el("td", m.fecha), el("td", m.tipo === "ingreso" ? "Ingreso" : "Gasto", m.tipo),
+            el("td", m.categoria), el("td", m.nota), monto, acciones);
+  return tr;
+}
+
+function editarMovimiento(tr, m) {
+  const campos = camposMovimiento(m, false);
+  const fila = el("tr");
+  const celda = el("td");
+  celda.colSpan = 6;
+  const acciones = el("div", null, "acciones");
+  acciones.style.justifyContent = "flex-start";
+  acciones.append(
+    boton("Guardar", "", () => accionMovimiento(() => api("PUT", rutaDe(m.tipo) + "/" + m.id, campos.datos()))),
+    boton("Cancelar", "neutro", () => fila.replaceWith(tr)),
+  );
+  celda.append(el("div", "Editando " + (m.tipo === "ingreso" ? "ingreso" : "gasto") + " #" + m.id, "detalle"),
+               campos.nodo, acciones);
+  fila.append(celda);
+  tr.replaceWith(fila);
+  campos.enfocar();
+}
+
+async function cargarMovimientos() {
+  const mes = $("mes-movimientos").value || mesActual();
+  const consulta = "?mes=" + encodeURIComponent(mes);
+  const [gastos, ingresos] = await Promise.all([api("GET", "/api/gastos" + consulta), api("GET", "/api/ingresos" + consulta)]);
+  const todos = [...ingresos, ...gastos].sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id);
+  const cuerpo = $("lista-movimientos");
+  cuerpo.replaceChildren();
+  if (todos.length === 0) {
+    const tr = el("tr");
+    const td = el("td", "No hay movimientos en " + mes + ".", "vacio");
+    td.colSpan = 6;
+    tr.append(td);
+    cuerpo.append(tr);
+  }
+  for (const m of todos) cuerpo.append(filaMovimiento(m));
+}
+
+// --- Eventos ------------------------------------------------------------
+function rangoEvento(e) {
+  const [diaInicio, horaInicio] = e.inicio.split("T");
+  const [diaFin, horaFin] = e.fin.split("T");
+  return diaInicio === diaFin ? diaInicio + " " + horaInicio + "–" + horaFin
+                              : diaInicio + " " + horaInicio + " → " + diaFin + " " + horaFin;
+}
+
+function sumarHora(valor) {  // "2026-12-20T10:00" -> "2026-12-20T11:00" en hora local
+  const d = new Date(valor);
+  if (isNaN(d)) return "";
+  d.setHours(d.getHours() + 1);
+  const dos = (n) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + dos(d.getMonth() + 1) + "-" + dos(d.getDate()) + "T" + dos(d.getHours()) + ":" + dos(d.getMinutes());
+}
+
+// Campos de un evento (alta y edición), con la lista de invitados que se añaden y quitan.
+function camposEvento(valores) {
+  const v = valores || {};
+  const caja = el("div", null, "campos");
+  const titulo = entrada("text", v.titulo, { maxLength: 200, required: true });
+  const inicio = entrada("datetime-local", v.inicio, { required: true });
+  const fin = entrada("datetime-local", v.fin, { required: true });
+  const lugar = entrada("text", v.lugar, { maxLength: 200 });
+  const descripcion = entrada("textarea", v.descripcion, { maxLength: 2000, rows: 2 });
+  let invitados = [...(v.invitados || [])];
+  const correo = entrada("email", "", { placeholder: "nombre@ejemplo.com" });
+  const chips = el("div", null, "invitados");
+  const aviso = el("div", null, "detalle");
+
+  function pintarInvitados() {
+    chips.replaceChildren();
+    for (const c of invitados) {
+      const chip = el("span", null, "invitado");
+      const quitar = boton("×", "", () => { invitados = invitados.filter((x) => x !== c); pintarInvitados(); });
+      quitar.title = "Quitar a " + c;
+      chip.append(el("span", c), quitar);
+      chips.append(chip);
+    }
+    aviso.textContent = invitados.length ? invitados.length + " invitado(s)" : "Sin invitados.";
+  }
+  function agregar() {
+    const valor = correo.value.trim().toLowerCase();
+    if (!valor) return;
+    if (!correo.checkValidity()) { aviso.textContent = "Correo no válido: " + valor; return; }
+    if (!invitados.includes(valor)) invitados.push(valor);
+    correo.value = "";
+    pintarInvitados();
+  }
+  correo.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); agregar(); } });
+  inicio.addEventListener("change", () => { if (!fin.value || fin.value <= inicio.value) fin.value = sumarHora(inicio.value); });
+  const fila = el("div", null, "agregar");
+  fila.append(correo, boton("Añadir", "neutro", agregar));
+  const bloque = el("div");
+  bloque.append(campo("Invitados", fila), chips, aviso);
+  pintarInvitados();
+
+  caja.append(campo("Título", titulo), campo("Inicio", inicio), campo("Fin", fin), campo("Lugar", lugar),
+              campo("Descripción", descripcion), bloque);
+  return {
+    nodo: caja,
+    datos: () => {
+      // Un correo escrito y sin añadir también se envía. Si no es válido, el navegador detiene
+      // el envío con su aviso (el campo es type="email") y, si llegara, el servidor lo rechaza.
+      const lista = [...invitados];
+      const pendiente = correo.value.trim().toLowerCase();
+      if (pendiente && !lista.includes(pendiente)) lista.push(pendiente);
+      return { titulo: titulo.value, inicio: inicio.value, fin: fin.value, lugar: lugar.value,
+               descripcion: descripcion.value, invitados: lista };
+    },
+    enfocar: () => titulo.focus(),
+  };
+}
+
+async function accionEvento(accion) {
+  try {
+    await accion();
+    $("error-eventos").textContent = "";
+    await refrescar();
+  } catch (e) {
+    $("error-eventos").textContent = e.message;
+  }
+}
+
+function filaEvento(e) {
+  const li = el("li", null, "tarea");
+  const fila = el("div", null, "fila");
+  const info = el("div");
+  const cancelado = e.estado === "cancelado";
+  info.append(el("span", "#" + e.id + " " + e.titulo, cancelado || e.pasado ? "hecha" : ""));
+  if (cancelado) info.append(el("span", "CANCELADO", "cancelado-etiqueta"));
+  info.append(el("div", [rangoEvento(e), e.lugar].filter(Boolean).join(" · "), "detalle"));
+  if (e.descripcion) info.append(el("div", e.descripcion, "detalle"));
+  info.append(el("div", e.invitados.length ? "Invitados (" + e.invitados.length + "): " + e.invitados.join(", ") : "Sin invitados", "detalle"));
+
+  const acciones = el("div", null, "acciones");
+  acciones.append(boton("Editar", "neutro", () => editarEvento(li, e)));
+  if (cancelado) {
+    acciones.append(boton("Reactivar", "secundario", () => accionEvento(() => api("POST", "/api/eventos/" + e.id + "/reactivar", {}))));
+  } else {
+    acciones.append(boton("Cancelar evento", "neutro", () => {
+      if (window.confirm("¿Cancelar el evento «" + e.titulo + "»? Seguirá en la agenda marcado como cancelado.")) {
+        accionEvento(() => api("POST", "/api/eventos/" + e.id + "/cancelar", {}));
+      }
+    }));
+  }
+  acciones.append(boton("Eliminar", "peligro", () => {
+    if (window.confirm("¿Eliminar el evento «" + e.titulo + "»? Desaparece de la agenda y no se puede deshacer.")) {
+      accionEvento(() => api("DELETE", "/api/eventos/" + e.id));
+    }
+  }));
+  fila.append(info, acciones);
+  li.append(fila);
+  return li;
+}
+
+function editarEvento(li, e) {
+  for (const f of li.querySelectorAll(":scope > .edicion")) f.remove();
+  const campos = camposEvento(e);
+  const caja = el("div", null, "edicion");
+  const acciones = el("div", null, "acciones");
+  acciones.append(
+    boton("Guardar", "", () => accionEvento(() => api("PUT", "/api/eventos/" + e.id, campos.datos()))),
+    boton("Cancelar edición", "neutro", () => caja.remove()),
+  );
+  caja.append(campos.nodo, acciones);
+  li.querySelector(":scope > .fila").after(caja);
+  campos.enfocar();
+}
+
+async function cargarEventos() {
+  const eventos = await api("GET", "/api/eventos");
+  const verPasados = $("ver-pasados").checked;
+  const visibles = eventos.filter((e) => verPasados || !e.pasado);
+  const lista = $("lista-eventos");
+  lista.replaceChildren();
+  if (visibles.length === 0) {
+    const ocultos = eventos.length - visibles.length;
+    lista.append(el("li", "No hay eventos próximos." + (ocultos ? " (" + ocultos + " pasado(s) oculto(s))" : ""), "vacio"));
+  }
+  for (const e of visibles) lista.append(filaEvento(e));
+}
+
+// --- Tareas -------------------------------------------------------------
+async function ejecutar(accion) {
+  try {
+    await accion();
+    $("error-lista").textContent = "";
+    await refrescar();
+  } catch (e) {
+    $("error-lista").textContent = e.message;
+  }
+}
+
+function filaTarea(t, subs) {
+  const li = el("li", null, "tarea");
+  const fila = el("div", null, "fila");
+  const info = el("div");
+  info.append(el("span", "#" + t.id + " " + t.titulo, t.estado === "hecha" ? "hecha" : ""));
+  if (t.vencida) info.append(el("span", "VENCIDA", "vencida"));
+  const partes = [t.categoria, t.prioridad];
+  if (t.fecha_limite) partes.push("límite " + t.fecha_limite);
+  if (subs && subs.length) partes.push(subs.filter((s) => s.estado === "hecha").length + "/" + subs.length + " subtareas");
+  info.append(el("div", partes.join(" · "), "detalle"));
+  if (t.descripcion) info.append(el("div", t.descripcion, "detalle"));
+
+  const acciones = el("div", null, "acciones");
+  if (t.estado !== "hecha") {
+    acciones.append(boton("Completar", "secundario", () => ejecutar(() => api("POST", "/api/tareas/" + t.id + "/completar", {}))));
+  }
+  acciones.append(boton("Editar", "neutro", () => mostrarEdicion(li, t)));
+  if (t.padre_id === null && t.estado !== "hecha") {
+    acciones.append(boton("+ Subtarea", "neutro", () => mostrarNuevaSubtarea(li, t)));
+  }
+  fila.append(info, acciones);
+  li.append(fila);
+
+  if (subs && subs.length) {
+    const ul = el("ul", null, "subtareas");
+    for (const s of subs) ul.append(filaTarea(s, null));
+    li.append(ul);
+  }
+  return li;
+}
+
+function formularioEnLinea(li, controles, textoGuardar, guardar) {
+  for (const f of li.querySelectorAll(":scope > .edicion")) f.remove();
+  const caja = el("div", null, "edicion");
+  const acciones = el("div", null, "acciones");
+  acciones.append(
+    boton(textoGuardar, "", () => ejecutar(guardar)),
+    boton("Cancelar", "neutro", () => caja.remove()),
+  );
+  caja.append(...controles, acciones);
+  li.querySelector(":scope > .fila").after(caja);
+  controles[0].querySelector("input, textarea")?.focus();
+}
+
+function mostrarEdicion(li, t) {
+  const titulo = entrada("text", t.titulo, { maxLength: 200, required: true });
+  const descripcion = entrada("textarea", t.descripcion, { maxLength: 2000, rows: 2 });
+  const fecha = entrada("date", t.fecha_limite);
+  formularioEnLinea(li, [campo("Título", titulo), campo("Descripción", descripcion), campo("Fecha límite", fecha)],
+    "Guardar", () => api("PUT", "/api/tareas/" + t.id, {
+      titulo: titulo.value, descripcion: descripcion.value, fecha_limite: fecha.value || null,
+    }));
+}
+
+function mostrarNuevaSubtarea(li, t) {
+  const titulo = entrada("text", "", { maxLength: 200, required: true, placeholder: "Nueva subtarea" });
+  const fecha = entrada("date", t.fecha_limite);
+  formularioEnLinea(li, [campo("Título", titulo), campo("Fecha límite", fecha)],
+    "Crear subtarea", () => api("POST", "/api/tareas", {
+      titulo: titulo.value, fecha_limite: fecha.value || null, padre_id: t.id,
+    }));
+}
+
+function pintarTareas() {
+  const lista = $("lista-tareas");
+  lista.replaceChildren();
+  const principales = tareas.filter((t) => t.padre_id === null);
+  if (principales.length === 0) lista.append(el("li", "No hay tareas.", "vacio"));
+  for (const t of principales) lista.append(filaTarea(t, tareas.filter((s) => s.padre_id === t.id)));
+
+  const select = $("select-padre");
+  const elegido = select.value;
+  select.replaceChildren(...selector([["", "Ninguna (tarea principal)"],
+    ...principales.filter((t) => t.estado !== "hecha").map((t) => [String(t.id), "#" + t.id + " " + t.titulo])]).children);
+  select.value = [...select.options].some((o) => o.value === elegido) ? elegido : "";
+}
+
+// --- Resumen ------------------------------------------------------------
+function pintarTablaCategorias(id, filas, textoVacio) {
+  const cuerpo = $(id);
+  cuerpo.replaceChildren();
+  if (filas.length === 0) {
+    const tr = el("tr");
+    tr.append(el("td", textoVacio, "vacio"), el("td"));
+    cuerpo.append(tr);
+  }
+  for (const c of filas) {
+    const tr = el("tr");
+    tr.append(el("td", c.categoria), el("td", c.soles));
+    cuerpo.append(tr);
+  }
+}
+
+function pintarResumen(r) {
+  for (const e of document.querySelectorAll("[data-mes]")) e.textContent = r.mes;
+
+  const f = r.finanzas;
+  $("ingresos-total").textContent = f.ingresos_soles;
+  $("gastos-total").textContent = f.gastos_soles;
+  $("saldo-total").textContent = f.saldo_soles;
+  $("saldo-total").className = f.saldo_centimos < 0 ? "gasto" : "ingreso";
+  pintarTablaCategorias("gastos-por-categoria", f.gastos_por_categoria, "Sin gastos este mes.");
+  pintarTablaCategorias("ingresos-por-categoria", f.ingresos_por_categoria, "Sin ingresos este mes.");
+
+  const c = r.calendarizacion;
+  $("eventos-mes").textContent = c.eventos_mes;
+  $("eventos-cancelados").textContent = c.eventos_cancelados_mes;
+  $("tareas-pendientes").textContent = c.tareas_pendientes;
+  $("tareas-vencidas").textContent = c.tareas_vencidas;
+  $("cifra-vencidas").classList.toggle("alerta", c.tareas_vencidas > 0);
+  $("titulo-eventos-proximos").textContent = "Eventos de los próximos " + c.dias_proximos + " días";
+  const eventosProximos = $("eventos-proximos");
+  eventosProximos.replaceChildren();
+  if (c.eventos_proximos.length === 0) eventosProximos.append(el("li", "Ninguno.", "vacio detalle"));
+  for (const e of c.eventos_proximos) {
+    eventosProximos.append(el("li", rangoEvento(e) + " · " + e.titulo + (e.lugar ? " (" + e.lugar + ")" : ""), "detalle"));
+  }
+  $("titulo-proximas").textContent = "Tareas que vencen en los próximos " + c.dias_proximos + " días";
+  const proximas = $("tareas-proximas");
+  proximas.replaceChildren();
+  if (c.tareas_proximas.length === 0) proximas.append(el("li", "Ninguna.", "vacio detalle"));
+  for (const t of c.tareas_proximas) proximas.append(el("li", t.fecha_limite + " · #" + t.id + " " + t.titulo, "detalle"));
+}
+
+async function refrescar() {
+  try {
+    const [lista, resumen] = await Promise.all([api("GET", "/api/tareas"), api("GET", "/api/resumen"),
+                                                cargarMovimientos(), cargarEventos()]);
+    tareas = lista;
+    pintarTareas();
+    pintarResumen(resumen);
+  } catch (e) {
+    $("error-lista").textContent = e.message;
+  }
+}
+
+// --- Formularios de alta -------------------------------------------------
+let nuevoMovimiento;
+
+function prepararFormularioMovimiento() {
+  nuevoMovimiento = camposMovimiento(null, true);
+  $("campos-nuevo").replaceChildren(nuevoMovimiento.nodo);
+}
+
+$("form-movimiento").addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  try {
+    await api("POST", rutaDe(nuevoMovimiento.tipo()), nuevoMovimiento.datos());
+    const tipo = nuevoMovimiento.tipo();
+    prepararFormularioMovimiento();
+    nuevoMovimiento.nodo.querySelector("select").value = tipo;
+    nuevoMovimiento.nodo.querySelector("select").dispatchEvent(new Event("change"));
+    $("error-movimiento").textContent = "";
+    await refrescar();
+  } catch (e) {
+    $("error-movimiento").textContent = e.message;
+  }
+});
+
+$("form-tarea").addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const form = evento.target;
+  const cuerpo = {};
+  for (const [clave, valor] of new FormData(form)) if (valor !== "") cuerpo[clave] = valor;
+  if (cuerpo.padre_id) cuerpo.padre_id = Number(cuerpo.padre_id);
+  try {
+    await api("POST", "/api/tareas", cuerpo);
+    form.reset();
+    $("error-tarea").textContent = "";
+    await refrescar();
+  } catch (e) {
+    $("error-tarea").textContent = e.message;
+  }
+});
+
+$("mes-movimientos").addEventListener("change", () => accionMovimiento(async () => {}));
+$("ver-pasados").addEventListener("change", () => accionEvento(async () => {}));
+
+let nuevoEvento;
+
+function prepararFormularioEvento() {
+  nuevoEvento = camposEvento(null);
+  $("campos-evento").replaceChildren(nuevoEvento.nodo);
+}
+
+$("form-evento").addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  try {
+    await api("POST", "/api/eventos", nuevoEvento.datos());
+    prepararFormularioEvento();
+    $("error-evento").textContent = "";
+    await refrescar();
+  } catch (e) {
+    $("error-evento").textContent = e.message;
+  }
+});
+
+async function iniciar() {
+  $("mes-movimientos").value = mesActual();
+  try {
+    catalogo = await api("GET", "/api/categorias");
+  } catch (e) {
+    $("error-movimiento").textContent = e.message;
+  }
+  prepararFormularioMovimiento();
+  prepararFormularioEvento();
+  await refrescar();
+}
+
+iniciar();
+</script>
+</body>
+</html>

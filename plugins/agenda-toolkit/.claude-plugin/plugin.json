@@ -1,0 +1,8 @@
+{
+  "name": "agenda-toolkit",
+  "version": "1.0.0",
+  "description": "Skill de revisión, subagente de seguridad y hook de guardia para proyectos Python",
+  "author": {
+    "name": "Curso Agentes Autónomos"
+  }
+}

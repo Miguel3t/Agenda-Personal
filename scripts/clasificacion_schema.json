@@ -1,0 +1,20 @@
+{
+  "type": "object",
+  "properties": {
+    "tareas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "categoria": { "type": "string", "enum": ["trabajo", "estudio", "hogar", "finanzas", "otros"] },
+          "prioridad": { "type": "string", "enum": ["critica", "alta", "media", "baja"] },
+          "motivo": { "type": "string" },
+          "requiere_atencion": { "type": "boolean" }
+        },
+        "required": ["id", "categoria", "prioridad", "motivo", "requiere_atencion"]
+      }
+    }
+  },
+  "required": ["tareas"]
+}

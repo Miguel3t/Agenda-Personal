@@ -1,0 +1,14 @@
+{
+  "name": "agenda-marketplace",
+  "description": "Plugins del proyecto Agenda Personal (curso de agentes autónomos con Claude Code)",
+  "owner": {
+    "name": "Curso Agentes Autónomos"
+  },
+  "plugins": [
+    {
+      "name": "agenda-toolkit",
+      "source": "./plugins/agenda-toolkit",
+      "description": "Revisión de cambios (skill), subagente de seguridad y guardia de comandos (hook)"
+    }
+  ]
+}

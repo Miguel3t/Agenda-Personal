@@ -1,0 +1,46 @@
+name: Pruebas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    name: Python ${{ matrix.python }} en ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Pruebas unitarias (sin red ni credenciales)
+        run: python -m unittest discover -s tests -v
+      - name: Lista de verificación de la entrega
+        run: python scripts/verificar_entrega.py
+
+  secretos:
+    name: Búsqueda de secretos
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Archivos sensibles fuera del repositorio
+        run: |
+          if git ls-files | grep -E '(^|/)\.env(\.local)?$'; then
+            echo "::error::Hay archivos .env en el repositorio"; exit 1
+          fi
+      - name: Patrones de claves en el código
+        run: |
+          if git grep -nE 'sk-[A-Za-z0-9_-]{20,}|(ghp_|github_pat_)[A-Za-z0-9_]{10,}|BEGIN [A-Z ]*PRIVATE KEY' -- . ':!tests/'; then
+            echo "::error::Posible secreto en el código"; exit 1
+          fi

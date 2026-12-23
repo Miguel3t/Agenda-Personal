@@ -1,0 +1,14 @@
+[
+  {"id": 1, "titulo": "Preparar informe para el cliente", "descripcion": "Entregar el informe trimestral al cliente antes del viernes.", "proyecto": "personal", "creado": "2026-01-05T08:07:00", "fecha_limite": "2026-01-09"},
+  {"id": 2, "titulo": "Pagar la tarjeta de crédito", "descripcion": "Vence el día 15; revisar el saldo antes.", "proyecto": "personal", "creado": "2026-01-05T08:14:00", "fecha_limite": "2026-01-15"},
+  {"id": 3, "titulo": "Comprar útiles de limpieza", "descripcion": "Detergente y escobas para la casa.", "proyecto": "personal", "creado": "2026-01-05T08:21:00"},
+  {"id": 4, "titulo": "URGENTE: entregar sustentación", "descripcion": "Mañana a primera hora sustento el proyecto final del curso.", "proyecto": "personal", "creado": "2026-01-05T09:28:00", "fecha_limite": "2026-01-06"},
+  {"id": 5, "titulo": "Leer capítulo 4", "descripcion": "Leer el capítulo 4 para la clase del jueves.", "proyecto": "personal", "creado": "2026-01-05T09:35:00", "fecha_limite": "2026-01-08"},
+  {"id": 6, "titulo": "Reunión con proveedor", "descripcion": "Coordinar la reunión semanal con el proveedor de insumos.", "proyecto": "personal", "creado": "2026-01-05T09:42:00"},
+  {"id": 7, "titulo": "Reparar la puerta", "descripcion": "La puerta de la casa se atasca al cerrar.", "proyecto": "personal", "creado": "2026-01-05T09:49:00"},
+  {"id": 8, "titulo": "Revisar presupuesto mensual", "descripcion": "Comparar los gastos del mes con el presupuesto.", "proyecto": "personal", "creado": "2026-01-05T10:56:00"},
+  {"id": 9, "titulo": "Llamar a mamá", "descripcion": "Preguntar cómo está y coordinar el domingo.", "proyecto": "personal", "creado": "2026-01-05T10:03:00"},
+  {"id": 10, "titulo": "Pagar factura de internet", "descripcion": "La factura de internet llegó ayer.", "proyecto": "personal", "creado": "2026-01-05T10:10:00", "fecha_limite": "2026-01-12"},
+  {"id": 11, "titulo": "Estudiar para el examen de Python", "descripcion": "Repasar listas y diccionarios.", "proyecto": "personal", "creado": "2026-01-05T10:17:00"},
+  {"id": 12, "titulo": "Urgente: cliente sin respuesta", "descripcion": "Responder hoy mismo el correo del cliente; está esperando.", "proyecto": "personal", "creado": "2026-01-05T11:24:00", "fecha_limite": "2026-01-05"}
+]
