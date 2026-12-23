@@ -49,6 +49,15 @@ class TestArchivos(unittest.TestCase):
         self.assertIsNone(evaluar("Read", file_path=".github/workflows/pruebas.yml"))
         self.assertIsNone(evaluar("Write", file_path="agenda_personal/web.py"))
 
+    def test_datos_solo_con_la_aplicacion(self):
+        for herramienta in ("Edit", "Write"):
+            for ruta in ("data/tareas.json", "data/gastos.json", "C:\\proyecto\\data\\Gastos.json",
+                         "/home/a/agenda/data/tareas.json"):
+                self.assertEqual(evaluar(herramienta, file_path=ruta), "deny", (herramienta, ruta))
+        self.assertIsNone(evaluar("Read", file_path="data/gastos.json"))
+        for ruta in ("data/tareas_demo.json", "data/ingresos.json", "tareas.json", "otra/gastos.json"):
+            self.assertIsNone(evaluar("Write", file_path=ruta), ruta)
+
     def test_json_invalido_falla(self):
         r = subprocess.run([sys.executable, str(GUARD)], input="no es json", capture_output=True, text=True, timeout=10)
         self.assertNotEqual(r.returncode, 0)

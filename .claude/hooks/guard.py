@@ -8,7 +8,7 @@ con código 0; si no hay nada que objetar, no imprime nada.
 import json
 import re
 import sys
-from pathlib import PurePath
+from pathlib import PurePath, PurePosixPath
 
 COMANDOS_BLOQUEADOS = [
     (r"\brm\s+-[a-zA-Z]*r[a-zA-Z]*f|\brm\s+-[a-zA-Z]*f[a-zA-Z]*r", "rm recursivo y forzado"),
@@ -38,6 +38,16 @@ def es_env(ruta: PurePath) -> bool:
     return (ruta.name == ".env" or ruta.name.startswith(".env.")) and ruta.name != ".env.example"
 
 
+# Datos que solo escribe la aplicación (valida los montos y guarda en céntimos).
+DATOS_PROTEGIDOS = {("data", "tareas.json"), ("data", "gastos.json")}
+
+
+def es_dato_protegido(texto: str) -> bool:
+    # Las barras invertidas de Windows se normalizan para que funcione en cualquier sistema.
+    partes = PurePosixPath(texto.replace("\\", "/").lower()).parts
+    return tuple(partes[-2:]) in DATOS_PROTEGIDOS
+
+
 def main() -> None:
     datos = json.load(sys.stdin)  # si no es JSON válido, falla: el hook no debe aprobar a ciegas
     herramienta = datos.get("tool_name", "")
@@ -50,9 +60,13 @@ def main() -> None:
                 decision("deny", f"Bloqueado por política del proyecto: {nombre}.")
 
     if herramienta in ("Read", "Edit", "Write", "NotebookEdit"):
-        ruta = PurePath(entrada.get("file_path", "") or entrada.get("notebook_path", ""))
+        texto_ruta = entrada.get("file_path", "") or entrada.get("notebook_path", "")
+        ruta = PurePath(texto_ruta)
         if es_env(ruta):
             decision("deny", "Bloqueado: los archivos .env no se leen ni se editan desde el agente.")
+        if herramienta in ("Edit", "Write") and es_dato_protegido(texto_ruta):
+            decision("deny", f"Bloqueado: {ruta.name} solo se modifica con la aplicación "
+                             "(python -m agenda_personal ...), que valida los datos.")
         if herramienta != "Read" and ".github" in ruta.parts and "workflows" in ruta.parts:
             decision("ask", "Los workflows de CI requieren revisión humana antes de editarse.")
 
