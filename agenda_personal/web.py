@@ -56,6 +56,9 @@ PUERTO = 8000
 MAX_CUERPO = 64 * 1024
 MAX_DESCARTE = 1024 * 1024  # lo máximo que se lee para descartar un cuerpo no usado antes de cerrar
 PAGINA = Path(__file__).resolve().parent.parent / "web" / "index.html"
+# Lo escribe la skill /resumen-semanal; la web solo lo lee. Relativo al directorio actual, como data/.
+RUTA_RESUMEN_SEMANAL = Path("docs/resumen_semanal.md")
+MAX_RESUMEN_SEMANAL = 64 * 1024
 
 DIAS_PROXIMOS = 7  # el resumen lista las tareas que vencen en esta ventana
 
@@ -302,8 +305,30 @@ class ManejadorAgenda(BaseHTTPRequestHandler):
                                        "ingreso": list(CATEGORIAS_INGRESO), "monedas": list(MONEDAS)})
         elif ruta == "/api/resumen":
             self._json(HTTPStatus.OK, self._resumen())
+        elif ruta == "/api/resumen-semanal":
+            self._json(HTTPStatus.OK, self._resumen_semanal())
         else:
             raise ErrorPeticion(HTTPStatus.NOT_FOUND, "Ruta no encontrada.")
+
+    def _resumen_semanal(self) -> dict:
+        """Devuelve como texto el Markdown que genera la skill /resumen-semanal (solo lectura)."""
+        ruta = self.server.ruta_resumen_semanal
+        try:
+            with open(ruta, "rb") as f:
+                datos = f.read(MAX_RESUMEN_SEMANAL + 1)
+            modificado = datetime.fromtimestamp(ruta.stat().st_mtime)
+        except FileNotFoundError:
+            raise ErrorPeticion(HTTPStatus.NOT_FOUND,
+                                "Aún no hay resumen semanal: genéralo con /resumen-semanal.") from None
+        if len(datos) > MAX_RESUMEN_SEMANAL:
+            raise ErrorPeticion(HTTPStatus.INTERNAL_SERVER_ERROR,
+                                f"El resumen semanal supera el máximo de {MAX_RESUMEN_SEMANAL} bytes.")
+        try:
+            texto = datos.decode("utf-8")
+        except UnicodeDecodeError:
+            raise ErrorPeticion(HTTPStatus.INTERNAL_SERVER_ERROR,
+                                "El resumen semanal no está en UTF-8.") from None
+        return {"contenido": texto, "actualizado": modificado.isoformat(timespec="minutes")}
 
     # --- Gastos e ingresos ------------------------------------------------
     def _coleccion(self, clave: str):
@@ -556,8 +581,9 @@ class ServidorAgenda(HTTPServer):
     """Servidor de un solo hilo: cada petición lee y reescribe el JSON sin competir con otra."""
 
     def __init__(self, direccion, ruta_tareas, ruta_gastos, registrar: bool = True,
-                 ruta_ingresos=None, ruta_eventos=None):
+                 ruta_ingresos=None, ruta_eventos=None, ruta_resumen_semanal=RUTA_RESUMEN_SEMANAL):
         self.ruta_tareas = Path(ruta_tareas)
+        self.ruta_resumen_semanal = Path(ruta_resumen_semanal)
         self.ruta_gastos = Path(ruta_gastos)
         # Por defecto, los ingresos van junto a los gastos y los eventos junto a las tareas (data/).
         self.ruta_ingresos = Path(ruta_ingresos) if ruta_ingresos else self.ruta_gastos.with_name("ingresos.json")
@@ -568,9 +594,10 @@ class ServidorAgenda(HTTPServer):
 
 def crear_servidor(ruta_tareas=storage.RUTA_DEFECTO, ruta_gastos=storage.RUTA_GASTOS,
                    puerto: int = PUERTO, registrar: bool = True, ruta_ingresos=None,
-                   ruta_eventos=None) -> ServidorAgenda:
+                   ruta_eventos=None, ruta_resumen_semanal=RUTA_RESUMEN_SEMANAL) -> ServidorAgenda:
     """Crea el servidor escuchando solo en 127.0.0.1 (puerto 0 = uno libre, para las pruebas)."""
-    return ServidorAgenda((HOST, puerto), ruta_tareas, ruta_gastos, registrar, ruta_ingresos, ruta_eventos)
+    return ServidorAgenda((HOST, puerto), ruta_tareas, ruta_gastos, registrar, ruta_ingresos, ruta_eventos,
+                          ruta_resumen_semanal)
 
 
 def main() -> int:

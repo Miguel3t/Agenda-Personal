@@ -59,6 +59,7 @@
   .invitado button { border: 0; background: transparent; color: inherit; padding: 0 .3rem; font-size: .9rem; line-height: 1; }
   .agregar { display: flex; gap: .3rem; }
   .agregar input { flex: 1; }
+  pre.semanal { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0; background: var(--suave); border-radius: 8px; padding: 1rem; }
   .campos.en-linea { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); column-gap: .75rem; align-items: end; margin: .3rem 0 .5rem; }
 </style>
 </head>
@@ -151,6 +152,15 @@
       <ul id="lista-tareas"></ul>
     </div>
   </div>
+</section>
+
+<section class="nivel" id="resumen-semanal">
+  <div class="barra">
+    <h2>Resumen semanal</h2>
+    <button type="button" class="neutro" id="recargar-semanal">Recargar</button>
+  </div>
+  <p class="detalle" id="semanal-actualizado"></p>
+  <pre class="semanal" id="semanal-contenido"></pre>
 </section>
 
 <section class="nivel">
@@ -619,7 +629,26 @@ function pintarResumen(r) {
   for (const t of c.tareas_proximas) proximas.append(el("li", t.fecha_limite + " · #" + t.id + " " + t.titulo, "detalle"));
 }
 
+// El Markdown lo escribe la skill /resumen-semanal; se muestra tal cual, como texto.
+async function cargarResumenSemanal() {
+  const contenido = $("semanal-contenido");
+  const actualizado = $("semanal-actualizado");
+  try {
+    const r = await api("GET", "/api/resumen-semanal");
+    contenido.className = "semanal";
+    contenido.textContent = r.contenido;
+    actualizado.textContent = "Actualizado: " + r.actualizado.replace("T", " ");
+  } catch (e) {
+    contenido.className = "semanal vacio";
+    contenido.textContent = e.message;
+    actualizado.textContent = "";
+  }
+}
+
+$("recargar-semanal").addEventListener("click", cargarResumenSemanal);
+
 async function refrescar() {
+  cargarResumenSemanal();
   try {
     const [lista, resumen] = await Promise.all([api("GET", "/api/tareas"), api("GET", "/api/resumen"),
                                                 cargarMovimientos(), cargarEventos()]);

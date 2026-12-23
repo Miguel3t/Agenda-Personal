@@ -16,7 +16,9 @@ class BaseWeb(unittest.TestCase):
         carpeta = Path(self._temporal.name)
         self.ruta_tareas = carpeta / "tareas.json"
         self.ruta_gastos = carpeta / "gastos.json"
-        self.servidor = web.crear_servidor(self.ruta_tareas, self.ruta_gastos, puerto=0, registrar=False)
+        self.ruta_semanal = carpeta / "resumen_semanal.md"
+        self.servidor = web.crear_servidor(self.ruta_tareas, self.ruta_gastos, puerto=0, registrar=False,
+                                           ruta_resumen_semanal=self.ruta_semanal)
         self.puerto = self.servidor.server_address[1]
         # Sondeo corto: shutdown() espera hasta un intervalo completo (0,5 s por defecto).
         self.hilo = threading.Thread(target=self.servidor.serve_forever, kwargs={"poll_interval": 0.01},
@@ -461,6 +463,45 @@ class TestResumen(BaseWeb):
         _, r, _ = self.pedir("GET", "/api/resumen")
         proximas = r["calendarizacion"]["tareas_proximas"]
         self.assertEqual([t["titulo"] for t in proximas], ["Hoy", "Dentro de 3 días"])
+
+
+class TestResumenSemanal(BaseWeb):
+    def test_devuelve_el_markdown_como_texto(self):
+        texto = "# Resumen semanal\n\n**Alerta:** <script>x</script> S/ 12.50\n"
+        self.ruta_semanal.write_bytes(texto.encode("utf-8"))  # sin traducir \n a \r\n en Windows
+        estado, datos, resp = self.pedir("GET", "/api/resumen-semanal")
+        self.assertEqual(estado, 200)
+        self.assertTrue(resp.getheader("Content-Type").startswith("application/json"))
+        self.assertEqual(datos["contenido"], texto)
+        self.assertRegex(datos["actualizado"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$")
+
+    def test_sin_archivo_404(self):
+        estado, datos, _ = self.pedir("GET", "/api/resumen-semanal")
+        self.assertEqual(estado, 404)
+        self.assertIn("/resumen-semanal", datos["error"])
+
+    def test_archivo_demasiado_grande_o_no_utf8(self):
+        self.ruta_semanal.write_bytes(b"x" * (web.MAX_RESUMEN_SEMANAL + 1))
+        estado, datos, _ = self.pedir("GET", "/api/resumen-semanal")
+        self.assertEqual(estado, 500)
+        self.assertIn("máximo", datos["error"])
+        self.ruta_semanal.write_bytes(b"\xff\xfe resumen")
+        estado, datos, _ = self.pedir("GET", "/api/resumen-semanal")
+        self.assertEqual(estado, 500)
+        self.assertIn("UTF-8", datos["error"])
+
+    def test_solo_lectura(self):
+        self.ruta_semanal.write_text("original", encoding="utf-8")
+        for metodo in ("POST", "PUT", "DELETE"):
+            estado, _, _ = self.pedir(metodo, "/api/resumen-semanal", cuerpo={"contenido": "x"})
+            self.assertIn(estado, (404, 405), metodo)
+        self.assertEqual(self.ruta_semanal.read_text(encoding="utf-8"), "original")
+
+    def test_pagina_tiene_el_panel(self):
+        _, html, _ = self.pedir("GET", "/")
+        self.assertIn("Resumen semanal", html)
+        self.assertIn("/api/resumen-semanal", html)
+        self.assertNotIn("innerHTML", html)
 
 
 class TestEntradaInvalida(BaseWeb):
