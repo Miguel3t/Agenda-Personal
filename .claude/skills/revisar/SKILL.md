@@ -1,35 +1,32 @@
 ---
 name: revisar
-description: Revisa los cambios pendientes de la Agenda Personal (o de un pull request) en busca de errores de lógica, riesgos de seguridad y pruebas faltantes, y entrega un informe corto. Úsala cuando pidan revisar cambios, un diff o un PR, y antes de un commit.
-argument-hint: [rama base opcional, por ejemplo origin/main]
-allowed-tools: Read Grep Glob Bash(git diff *) Bash(git status *) Bash(git log *) Bash(python -m unittest *) Bash(python3 -m unittest *) Bash(python scripts/verificar_entrega.py) Bash(python3 scripts/verificar_entrega.py)
+description: Revisa los cambios pendientes de la Agenda Personal antes de entregarlos (commit, push o entrega del curso) y da un veredicto corto con hallazgos concretos. Úsala cuando pidas "revisa mis cambios", "¿está listo para entregar?" o quieras una revisión del diff. Solo lee: no modifica archivos ni ejecuta pruebas.
+argument-hint: [rama base opcional]
+allowed-tools: Read Grep Glob Bash(git diff *)
 ---
 
 ## Cambios a revisar
 
-Estado: !`git status --short 2>/dev/null || echo "(no es un repositorio git: revisa los archivos indicados por el usuario)"`
-
-Cambios locales: !`git diff HEAD 2>/dev/null || true`
+!`git diff HEAD`
 
 ## Instrucciones
 
-1. Si no hay cambios locales, compara con la rama base: `git diff $ARGUMENTS...HEAD` (si no se indicó rama, usa `origin/main`).
-2. Ejecuta las pruebas con `python -m unittest discover -s tests` y anota el resultado. Si alguna falla de forma intermitente, trátalo como un fallo.
-3. Ejecuta `python scripts/verificar_entrega.py` y anota los controles que falten.
-4. Revisa los cambios con estos criterios, en este orden:
-   - **Lógica:** errores, casos borde y regresiones (dinero en céntimos, fechas en formato fijo, datos antiguos que deben seguir cargando).
-   - **Seguridad:** credenciales en el código, entradas sin validar, errores silenciados, cambios en la seguridad de `web.py`.
-   - **Pruebas:** cada cambio de lógica debe tener su prueba.
-5. Para una revisión de seguridad a fondo, delega en el subagente `auditor-seguridad`.
-6. No modifiques archivos. Solo informa.
+1. Si el diff de arriba está vacío y se indicó una rama base en `$ARGUMENTS`, compara con ella: `git diff $ARGUMENTS...HEAD`. Si sigue vacío, responde que no hay cambios que revisar y termina.
+2. Lee los archivos afectados con Read, Grep y Glob para entender el contexto. No edites nada.
+3. Revisa en este orden:
+   - **Lógica:** errores, casos borde y regresiones. En este proyecto: dinero siempre en céntimos enteros, fechas en formato fijo y JSON antiguos que deben seguir cargando (los campos nuevos necesitan valor por defecto y su comprobación en `storage.py`).
+   - **Seguridad:** secretos escritos, lectura o edición de `.env`, entradas sin validar, errores silenciados, tracebacks enviados al usuario y cambios que debiliten `web.py` (solo `127.0.0.1`, comprobación de `Host`, sin CORS, `textContent` en la página).
+   - **Pruebas:** cada cambio de comportamiento debe tener su prueba en `tests/`.
+4. No puedes ejecutar las pruebas. En "Pruebas", indica qué archivos de `tests/` cubren los cambios, cuáles faltan y el comando para ejecutarlas: `python -m unittest discover -s tests`.
+5. Señala solo problemas que puedas citar con `archivo:línea` del código real. Si no encuentras ninguno, dilo así: no inventes hallazgos para rellenar.
 
-## Formato del informe
+## Formato de la respuesta
 
-En español, máximo 25 líneas:
+En español, máximo 25 líneas en total:
 
-- **Veredicto:** aprobado / aprobado con observaciones / requiere cambios.
-- **Pruebas y entrega:** resultado de las pruebas y de `verificar_entrega.py`.
-- **Hallazgos:** lista con `archivo:línea`, severidad (alta, media, baja) y qué corregir.
-- **Pruebas faltantes:** casos que conviene agregar.
+**Veredicto:** aprobado | aprobado con observaciones | requiere cambios
+**Pruebas:** no ejecutadas (revisión de solo lectura). Cubren los cambios: … | Faltan: … | Ejecutar: `python -m unittest discover -s tests`
+**Hallazgos:**
+- `archivo:línea` · severidad (alta, media o baja) · qué pasa · cómo corregirlo
 
-Si no encuentras problemas, dilo claramente y no inventes hallazgos.
+Si no hay hallazgos, escribe: "Sin hallazgos: no encontré problemas en estos cambios."
