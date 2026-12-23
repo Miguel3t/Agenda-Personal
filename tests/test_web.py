@@ -1,6 +1,7 @@
 """Pruebas de la API de la interfaz web local (sin red externa: solo 127.0.0.1)."""
 import http.client
 import json
+import re
 import tempfile
 import threading
 import unittest
@@ -502,6 +503,15 @@ class TestResumenSemanal(BaseWeb):
         self.assertIn("Resumen semanal", html)
         self.assertIn("/api/resumen-semanal", html)
         self.assertNotIn("innerHTML", html)
+
+
+class TestPestanas(BaseWeb):
+    def test_cada_pestana_controla_un_panel(self):
+        _, html, _ = self.pedir("GET", "/")
+        paneles = re.findall(r'role="tab" id="[^"]+" aria-controls="([^"]+)"', html)
+        self.assertEqual(paneles, ["finanzas", "movimientos", "calendarizacion", "resumen-semanal", "agentes"])
+        for panel in paneles:
+            self.assertRegex(html, rf'<section [^>]*id="{panel}" role="tabpanel"')
 
 
 class TestEntradaInvalida(BaseWeb):

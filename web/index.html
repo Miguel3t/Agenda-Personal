@@ -59,6 +59,11 @@
   .invitado button { border: 0; background: transparent; color: inherit; padding: 0 .3rem; font-size: .9rem; line-height: 1; }
   .agregar { display: flex; gap: .3rem; }
   .agregar input { flex: 1; }
+  .pestanas { display: flex; flex-wrap: wrap; gap: .25rem; border-bottom: 1px solid var(--borde); margin-bottom: 1.25rem; }
+  .pestanas button { background: transparent; color: inherit; border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; padding: .5rem 1rem; margin-bottom: -1px; }
+  .pestanas button:hover { background: var(--suave); }
+  .pestanas button[aria-selected="true"] { border-color: var(--borde); background: Canvas; color: var(--acento); font-weight: 600; }
+  [role="tabpanel"][hidden] { display: none; }
   pre.semanal { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0; background: var(--suave); border-radius: 8px; padding: 1rem; }
   .campos.en-linea { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); column-gap: .75rem; align-items: end; margin: .3rem 0 .5rem; }
 </style>
@@ -66,7 +71,15 @@
 <body>
 <h1>Agenda Personal</h1>
 
-<section class="nivel" id="finanzas">
+<nav class="pestanas" role="tablist" aria-label="Secciones">
+  <button type="button" role="tab" id="pestana-finanzas" aria-controls="finanzas">Finanzas</button>
+  <button type="button" role="tab" id="pestana-movimientos" aria-controls="movimientos">Movimientos</button>
+  <button type="button" role="tab" id="pestana-calendarizacion" aria-controls="calendarizacion">Calendarización</button>
+  <button type="button" role="tab" id="pestana-resumen-semanal" aria-controls="resumen-semanal">Resumen semanal</button>
+  <button type="button" role="tab" id="pestana-agentes" aria-controls="agentes">Agentes</button>
+</nav>
+
+<section class="nivel" id="finanzas" role="tabpanel" aria-labelledby="pestana-finanzas">
   <h2>Finanzas</h2>
   <div class="rejilla">
     <div class="tarjeta">
@@ -89,21 +102,22 @@
         <div class="error" id="error-movimiento" role="alert"></div>
       </form>
     </div>
-    <div class="tarjeta ancha">
-      <div class="barra">
-        <h3>Movimientos</h3>
-        <label class="detalle">Mes <input type="month" id="mes-movimientos"></label>
-      </div>
-      <div class="error" id="error-movimientos" role="alert"></div>
-      <table class="movimientos">
-        <thead><tr><th>Fecha</th><th>Tipo</th><th>Categoría</th><th>Nota</th><th class="monto">Monto</th><th></th></tr></thead>
-        <tbody id="lista-movimientos"></tbody>
-      </table>
-    </div>
   </div>
 </section>
 
-<section class="nivel" id="calendarizacion">
+<section class="nivel" id="movimientos" role="tabpanel" aria-labelledby="pestana-movimientos">
+  <div class="barra">
+    <h2>Movimientos</h2>
+    <label class="detalle">Mes <input type="month" id="mes-movimientos"></label>
+  </div>
+  <div class="error" id="error-movimientos" role="alert"></div>
+  <table class="movimientos">
+    <thead><tr><th>Fecha</th><th>Tipo</th><th>Categoría</th><th>Nota</th><th class="monto">Monto</th><th></th></tr></thead>
+    <tbody id="lista-movimientos"></tbody>
+  </table>
+</section>
+
+<section class="nivel" id="calendarizacion" role="tabpanel" aria-labelledby="pestana-calendarizacion">
   <h2>Calendarización</h2>
   <div class="rejilla">
     <div class="tarjeta">
@@ -154,7 +168,7 @@
   </div>
 </section>
 
-<section class="nivel" id="resumen-semanal">
+<section class="nivel" id="resumen-semanal" role="tabpanel" aria-labelledby="pestana-resumen-semanal">
   <div class="barra">
     <h2>Resumen semanal</h2>
     <button type="button" class="neutro" id="recargar-semanal">Recargar</button>
@@ -163,7 +177,7 @@
   <pre class="semanal" id="semanal-contenido"></pre>
 </section>
 
-<section class="nivel">
+<section class="nivel" id="agentes" role="tabpanel" aria-labelledby="pestana-agentes">
   <h2>Agentes</h2>
   <p class="vacio">Disponible en la Sesión 6</p>
 </section>
@@ -721,7 +735,35 @@ $("form-evento").addEventListener("submit", async (evento) => {
   }
 });
 
+// --- Pestañas -------------------------------------------------------------
+const PESTANAS = [...document.querySelectorAll('.pestanas [role="tab"]')];
+
+function mostrarPestana(panelId, enfocar) {
+  const pestana = PESTANAS.find((p) => p.getAttribute("aria-controls") === panelId) || PESTANAS[0];
+  for (const p of PESTANAS) {
+    const activa = p === pestana;
+    p.setAttribute("aria-selected", String(activa));
+    p.tabIndex = activa ? 0 : -1;
+    $(p.getAttribute("aria-controls")).hidden = !activa;
+  }
+  if (enfocar) pestana.focus();
+  // La pestaña queda en la URL (#movimientos) para conservarla al recargar.
+  history.replaceState(null, "", "#" + pestana.getAttribute("aria-controls"));
+}
+
+for (const [i, p] of PESTANAS.entries()) {
+  p.addEventListener("click", () => mostrarPestana(p.getAttribute("aria-controls")));
+  p.addEventListener("keydown", (evento) => {
+    const salto = { ArrowRight: 1, ArrowLeft: -1 }[evento.key];
+    if (!salto) return;
+    evento.preventDefault();
+    const siguiente = PESTANAS[(i + salto + PESTANAS.length) % PESTANAS.length];
+    mostrarPestana(siguiente.getAttribute("aria-controls"), true);
+  });
+}
+
 async function iniciar() {
+  mostrarPestana(location.hash.slice(1));
   $("mes-movimientos").value = mesActual();
   try {
     catalogo = await api("GET", "/api/categorias");
