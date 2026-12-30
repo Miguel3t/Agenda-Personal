@@ -34,7 +34,7 @@ Para probar comandos que escriben (`nueva`, `completar`, `gasto`), no apuntar a 
 
 ## Configuración de Claude Code y automatización
 
-- `.claude/`: `settings.json` (permisos `allow`, `ask` y `deny`, este último protege `.env`; `defaultMode` `default`), hook `hooks/guard.py` (con sus pruebas en `tests/test_guard.py`), reglas por ruta en `rules/`, subagentes `auditor-seguridad` y `clasificador-tareas`, y la skill `/revisar`. Usar `/revisar` antes de un commit.
+- `.claude/`: `settings.json` (permisos `allow`, `ask` y `deny`, este último protege `.env`; `defaultMode` `default`), hook `hooks/guard.py` (con sus pruebas en `tests/test_guard.py`), reglas por ruta en `rules/`, subagentes `auditor-seguridad` y `clasificador-tareas`, y la skill `/revisar`. Usar `/revisar` antes de un commit. `/sincronizar-agenda` compara Google Calendar con `data/eventos.json` y crea lo que falte tras confirmar; su script `eventos_agenda.py` se prueba en `tests/test_sincronizar_agenda.py`.
 - `plugins/agenda-toolkit/` es el plugin del curso copiado dentro del proyecto (`.claude-plugin/marketplace.json` lo publica).
 - `.mcp.json`: servidor de GitHub con el token en `${GITHUB_MCP_TOKEN}`. Nunca escribir tokens.
 - `scripts/clasificar.sh` usa `docs/REGLAS_CLASIFICACION.md` (fuente única) y mantiene los topes `--max-turns` y `--max-budget-usd`. El workflow `clasificacion.yml` es solo manual; `pruebas.yml` corre en cada push.
